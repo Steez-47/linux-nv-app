@@ -6,7 +6,7 @@
   --accent-contrast: #0b0f05;
 
   --font-sans: "Inter Variable", "Inter", "SF Pro Display", "Cantarell", "Noto Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Fira Code", ui-monospace, monospace;
 
   --radius-xs: 8px;
   --radius-sm: 12px;
@@ -21,54 +21,111 @@
   --dur-slow: 480ms;
 
   /* Dark (default) */
-  --bg: #07090c;
-  --bg-gradient: radial-gradient(1200px 800px at 10% -10%, rgb(var(--accent-rgb) / 0.18), transparent 60%),
-    radial-gradient(900px 700px at 110% 10%, rgb(80 120 255 / 0.14), transparent 60%),
-    radial-gradient(900px 900px at 50% 120%, rgb(170 80 255 / 0.10), transparent 60%), #07090c;
+  --bg: #080b10;
+  --bg-gradient:
+    radial-gradient(1100px 760px at 8% -12%, rgb(var(--accent-rgb) / 0.16), transparent 58%),
+    radial-gradient(920px 680px at 105% 6%, rgb(72 132 255 / 0.13), transparent 56%),
+    radial-gradient(860px 760px at 48% 118%, rgb(138 92 246 / 0.09), transparent 58%),
+    linear-gradient(180deg, #0b0f16 0%, #07090d 100%);
   --text: rgb(255 255 255 / 0.94);
-  --text-2: rgb(255 255 255 / 0.66);
+  --text-2: rgb(255 255 255 / 0.65);
   --text-3: rgb(255 255 255 / 0.42);
-  --glass-bg: rgb(255 255 255 / 0.06);
-  --glass-bg-strong: rgb(255 255 255 / 0.10);
-  --glass-bg-hover: rgb(255 255 255 / 0.12);
+  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.085) 0%, rgb(255 255 255 / 0.045) 100%);
+  --glass-bg-strong: linear-gradient(180deg, rgb(255 255 255 / 0.13) 0%, rgb(255 255 255 / 0.075) 100%);
+  --glass-bg-hover: rgb(255 255 255 / 0.115);
   --glass-border: rgb(255 255 255 / 0.12);
-  --glass-highlight: rgb(255 255 255 / 0.22);
-  --glass-shadow: 0 1px 0 0 rgb(255 255 255 / 0.08) inset, 0 20px 50px -20px rgb(0 0 0 / 0.6);
+  --glass-highlight: rgb(255 255 255 / 0.24);
+  --glass-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.16) inset,
+    0 -1px 0 0 rgb(255 255 255 / 0.03) inset,
+    0 18px 44px -18px rgb(0 0 0 / 0.65);
   --glass-blur: 28px;
-  --glass-saturate: 170%;
-  --danger: #ff5c5c;
-  --warning: #ffb547;
-  --success: #57d68d;
-  --info: #5aa9ff;
+  --glass-saturate: 180%;
+  --danger: #ff5c6c;
+  --warning: #ffb84d;
+  --success: #4ade80;
+  --info: #60a5fa;
+
+  /* Additional surface tokens */
+  --surface-subtle: rgb(255 255 255 / 0.04);
+  --surface-input: rgb(0 0 0 / 0.24);
+  --surface-pill: rgb(255 255 255 / 0.07);
+  --divider: rgb(255 255 255 / 0.08);
+  --window-border: rgb(255 255 255 / 0.14);
+  --sidebar-bg: rgb(10 14 22 / 0.42);
+  --titlebar-bg: rgb(10 14 22 / 0.28);
+  --popover-bg: rgb(18 22 30 / 0.88);
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #eef1f5;
-  --bg-gradient: radial-gradient(1200px 800px at 10% -10%, rgb(var(--accent-rgb) / 0.20), transparent 60%),
-    radial-gradient(900px 700px at 110% 10%, rgb(80 120 255 / 0.16), transparent 60%), #eef1f5;
-  --text: rgb(10 14 20 / 0.92);
-  --text-2: rgb(10 14 20 / 0.62);
-  --text-3: rgb(10 14 20 / 0.40);
-  --glass-bg: rgb(255 255 255 / 0.55);
-  --glass-bg-strong: rgb(255 255 255 / 0.72);
-  --glass-bg-hover: rgb(255 255 255 / 0.80);
-  --glass-border: rgb(255 255 255 / 0.70);
-  --glass-highlight: rgb(255 255 255 / 0.95);
-  --glass-shadow: 0 1px 0 0 rgb(255 255 255 / 0.9) inset, 0 20px 50px -24px rgb(20 30 60 / 0.35);
+  --bg: #edf1f7;
+  --bg-gradient:
+    radial-gradient(1100px 760px at 8% -12%, rgb(var(--accent-rgb) / 0.18), transparent 58%),
+    radial-gradient(920px 680px at 105% 6%, rgb(92 146 255 / 0.16), transparent 58%),
+    radial-gradient(860px 760px at 52% 118%, rgb(156 122 255 / 0.11), transparent 58%),
+    linear-gradient(180deg, #f3f6fb 0%, #e7ecf4 100%);
+  --text: rgb(12 17 26 / 0.92);
+  --text-2: rgb(12 17 26 / 0.62);
+  --text-3: rgb(12 17 26 / 0.42);
+  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.68) 0%, rgb(255 255 255 / 0.48) 100%);
+  --glass-bg-strong: linear-gradient(180deg, rgb(255 255 255 / 0.84) 0%, rgb(255 255 255 / 0.66) 100%);
+  --glass-bg-hover: rgb(255 255 255 / 0.82);
+  --glass-border: rgb(255 255 255 / 0.78);
+  --glass-highlight: rgb(255 255 255 / 0.96);
+  --glass-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.95) inset,
+    0 0 0 0.5px rgb(15 23 42 / 0.06),
+    0 18px 40px -22px rgb(15 23 42 / 0.24);
+  --danger: #e11d48;
+  --warning: #d97706;
+  --success: #16a34a;
+  --info: #2563eb;
+
+  --surface-subtle: rgb(15 23 42 / 0.04);
+  --surface-input: rgb(255 255 255 / 0.62);
+  --surface-pill: rgb(15 23 42 / 0.06);
+  --divider: rgb(15 23 42 / 0.08);
+  --window-border: rgb(255 255 255 / 0.85);
+  --sidebar-bg: rgb(255 255 255 / 0.46);
+  --titlebar-bg: rgb(255 255 255 / 0.36);
+  --popover-bg: rgb(250 252 255 / 0.94);
   color-scheme: light;
 }
 
 :root[data-reduce-transparency="true"] {
   --glass-blur: 0px;
-  --glass-bg: rgb(28 31 36);
-  --glass-bg-strong: rgb(36 40 46);
+  --glass-bg: rgb(22 26 33);
+  --glass-bg-strong: rgb(30 35 44);
+  --glass-bg-hover: rgb(38 44 55);
+  --sidebar-bg: rgb(16 19 25);
+  --titlebar-bg: rgb(16 19 25);
+  --popover-bg: rgb(26 31 39);
+}
+
+:root[data-theme="light"][data-reduce-transparency="true"] {
+  --glass-blur: 0px;
+  --glass-bg: rgb(255 255 255);
+  --glass-bg-strong: rgb(246 248 252);
+  --glass-bg-hover: rgb(238 242 248);
+  --glass-border: rgb(15 23 42 / 0.12);
+  --sidebar-bg: rgb(242 245 250);
+  --titlebar-bg: rgb(242 245 250);
+  --popover-bg: rgb(255 255 255);
 }
 
 :root[data-reduce-motion="true"] {
   --dur-fast: 0ms;
   --dur-med: 0ms;
   --dur-slow: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+  }
 }
 
 /* The canonical glass surface. */

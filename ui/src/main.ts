@@ -1,4 +1,6 @@
 import { mount } from 'svelte'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
 import './lib/styles/tokens.css'
 import './app.css'
 import App from './App.svelte'
