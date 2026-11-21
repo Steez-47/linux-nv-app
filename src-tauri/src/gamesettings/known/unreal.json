@@ -1,0 +1,721 @@
+{
+  "id": "ue",
+  "name": "Unreal Engine (generic)",
+  "confidence": "high",
+  "notes": "Applies to any game with a Saved/Config/<Platform>/GameUserSettings.ini. Keys are the standard UGameUserSettings / Scalability properties; games with custom settings classes keep these under their own section (matched by regex).",
+  "match": {
+    "anyFile": [
+      "prefix:AppData/Local/*/Saved/Config/Windows*/GameUserSettings.ini",
+      "prefix:Documents/My Games/*/Saved/Config/Windows*/GameUserSettings.ini",
+      "prefix:Documents/*/Saved/Config/Windows*/GameUserSettings.ini",
+      "install:*/Saved/Config/Windows*/GameUserSettings.ini",
+      "install:*/Saved/Config/Linux*/GameUserSettings.ini",
+      "config:Epic/*/Saved/Config/Linux*/GameUserSettings.ini"
+    ]
+  },
+  "files": {
+    "ue": {
+      "format": "ini",
+      "locations": [
+        "prefix:AppData/Local/*/Saved/Config/Windows*/GameUserSettings.ini",
+        "prefix:Documents/My Games/*/Saved/Config/Windows*/GameUserSettings.ini",
+        "prefix:Documents/*/Saved/Config/Windows*/GameUserSettings.ini",
+        "install:*/Saved/Config/Windows*/GameUserSettings.ini",
+        "install:*/Saved/Config/Linux*/GameUserSettings.ini",
+        "config:Epic/*/Saved/Config/Linux*/GameUserSettings.ini"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "1280x720",
+            "label": "1280×720",
+            "raw": "1280x720"
+          },
+          {
+            "value": "1600x900",
+            "label": "1600×900",
+            "raw": "1600x900"
+          },
+          {
+            "value": "1920x1080",
+            "label": "1920×1080",
+            "raw": "1920x1080"
+          },
+          {
+            "value": "2560x1080",
+            "label": "2560×1080",
+            "raw": "2560x1080"
+          },
+          {
+            "value": "2560x1440",
+            "label": "2560×1440",
+            "raw": "2560x1440"
+          },
+          {
+            "value": "3440x1440",
+            "label": "3440×1440",
+            "raw": "3440x1440"
+          },
+          {
+            "value": "3840x1600",
+            "label": "3840×1600",
+            "raw": "3840x1600"
+          },
+          {
+            "value": "3840x2160",
+            "label": "3840×2160",
+            "raw": "3840x2160"
+          }
+        ]
+      },
+      "default": "1920x1080",
+      "targets": [
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "ResolutionSizeX"
+        },
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "ResolutionSizeY"
+        }
+      ],
+      "description": "Writes both the active and the 'last confirmed' resolution.",
+      "also": [
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "LastUserConfirmedResolutionSizeX"
+        },
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "LastUserConfirmedResolutionSizeY"
+        }
+      ]
+    },
+    {
+      "id": "fullscreenMode",
+      "label": "Window mode",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Fullscreen",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Borderless window",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "Windowed",
+            "raw": "2"
+          }
+        ]
+      },
+      "default": 1,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "FullscreenMode"
+        }
+      ],
+      "also": [
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "LastConfirmedFullscreenMode"
+        },
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "PreferredFullscreenMode"
+        }
+      ]
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "bUseVSync"
+        }
+      ]
+    },
+    {
+      "id": "fpsLimit",
+      "label": "Frame rate limit",
+      "group": "Display",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 360,
+        "step": 1,
+        "unit": "fps",
+        "decimals": 6
+      },
+      "default": 0,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "re:^/Script/.*GameUserSettings$",
+          "key": "FrameRateLimit"
+        }
+      ],
+      "description": "0 = unlimited."
+    },
+    {
+      "id": "resScale",
+      "label": "3D resolution scale",
+      "group": "Quality",
+      "kind": {
+        "type": "slider",
+        "min": 25,
+        "max": 100,
+        "step": 1,
+        "unit": "%",
+        "decimals": 6
+      },
+      "default": 100,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.ResolutionQuality"
+        }
+      ],
+      "description": "Internal render resolution before upscalers (DLSS/FSR) in many UE games."
+    },
+    {
+      "id": "sg_viewDistance",
+      "label": "View distance",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.ViewDistanceQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_antiAliasing",
+      "label": "Anti-aliasing quality",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.AntiAliasingQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_shadows",
+      "label": "Shadows",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.ShadowQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_globalIllumination",
+      "label": "Global illumination",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.GlobalIlluminationQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_reflections",
+      "label": "Reflections",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.ReflectionQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_postProcess",
+      "label": "Post processing",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.PostProcessQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_textures",
+      "label": "Textures",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.TextureQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_effects",
+      "label": "Effects",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.EffectsQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_foliage",
+      "label": "Foliage",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.FoliageQuality"
+        }
+      ]
+    },
+    {
+      "id": "sg_shading",
+      "label": "Shading",
+      "group": "Scalability",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Low",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Medium",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "Epic",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "Cinematic",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 3,
+      "targets": [
+        {
+          "file": "ue",
+          "section": "ScalabilityGroups",
+          "key": "sg.ShadingQuality"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "low",
+      "values": {
+        "sg_viewDistance": 0,
+        "sg_antiAliasing": 0,
+        "sg_shadows": 0,
+        "sg_globalIllumination": 0,
+        "sg_reflections": 0,
+        "sg_postProcess": 0,
+        "sg_textures": 0,
+        "sg_effects": 0,
+        "sg_foliage": 0,
+        "sg_shading": 0
+      }
+    },
+    {
+      "name": "medium",
+      "values": {
+        "sg_viewDistance": 1,
+        "sg_antiAliasing": 1,
+        "sg_shadows": 1,
+        "sg_globalIllumination": 1,
+        "sg_reflections": 1,
+        "sg_postProcess": 1,
+        "sg_textures": 1,
+        "sg_effects": 1,
+        "sg_foliage": 1,
+        "sg_shading": 1
+      }
+    },
+    {
+      "name": "high",
+      "values": {
+        "sg_viewDistance": 2,
+        "sg_antiAliasing": 2,
+        "sg_shadows": 2,
+        "sg_globalIllumination": 2,
+        "sg_reflections": 2,
+        "sg_postProcess": 2,
+        "sg_textures": 2,
+        "sg_effects": 2,
+        "sg_foliage": 2,
+        "sg_shading": 2
+      }
+    },
+    {
+      "name": "epic",
+      "values": {
+        "sg_viewDistance": 3,
+        "sg_antiAliasing": 3,
+        "sg_shadows": 3,
+        "sg_globalIllumination": 3,
+        "sg_reflections": 3,
+        "sg_postProcess": 3,
+        "sg_textures": 3,
+        "sg_effects": 3,
+        "sg_foliage": 3,
+        "sg_shading": 3
+      }
+    },
+    {
+      "name": "cinematic",
+      "values": {
+        "sg_viewDistance": 4,
+        "sg_antiAliasing": 4,
+        "sg_shadows": 4,
+        "sg_globalIllumination": 4,
+        "sg_reflections": 4,
+        "sg_postProcess": 4,
+        "sg_textures": 4,
+        "sg_effects": 4,
+        "sg_foliage": 4,
+        "sg_shading": 4
+      }
+    }
+  ]
+}

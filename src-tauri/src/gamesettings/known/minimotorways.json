@@ -1,0 +1,78 @@
+{
+  "id": "minimotorways",
+  "name": "Mini Motorways",
+  "confidence": "verified",
+  "notes": "deviceSettings_*.json is UTF-16 JSON; keys verified against a real file. Resolution/fullscreen live in the Wine registry (Unity PlayerPrefs), which this module does not edit.",
+  "match": {
+    "appIds": [
+      "1127500"
+    ],
+    "nameRegex": "^mini motorways$"
+  },
+  "files": {
+    "device": {
+      "format": "json",
+      "locations": [
+        "prefix:AppData/LocalLow/Dinosaur Polo Club/Mini Motorways/deviceSettings_*.json",
+        "config:unity3d/Dinosaur Polo Club/Mini Motorways/deviceSettings_*.json"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "nightMode",
+      "label": "Night mode",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "device",
+          "section": "",
+          "key": "NightMode"
+        }
+      ]
+    },
+    {
+      "id": "challengeReminders",
+      "label": "Challenge reminders",
+      "group": "Notifications",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "device",
+          "section": "",
+          "key": "IsChallengeRemindersEnabled"
+        }
+      ]
+    },
+    {
+      "id": "contentReminders",
+      "label": "Content reminders",
+      "group": "Notifications",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "device",
+          "section": "",
+          "key": "IsContentRemindersEnabled"
+        }
+      ]
+    }
+  ],
+  "presets": []
+}

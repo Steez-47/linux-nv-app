@@ -1,0 +1,389 @@
+{
+  "id": "rocketleague",
+  "name": "Rocket League",
+  "confidence": "verified",
+  "notes": "All keys exist in a real Proton TASystemSettings.ini ([SystemSettings], CRLF). Rocket League rewrites this file on exit, so change settings while the game is closed. Native Linux build uses Linux-TASystemSettings.ini.",
+  "match": {
+    "appIds": [
+      "252950"
+    ],
+    "nameRegex": "^rocket league$"
+  },
+  "files": {
+    "system": {
+      "format": "ini",
+      "locations": [
+        "prefix:Documents/My Games/Rocket League/TAGame/Config/TASystemSettings.ini",
+        "data:Rocket League/TAGame/Config/Linux-TASystemSettings.ini"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "1280x720",
+            "label": "1280×720",
+            "raw": "1280x720"
+          },
+          {
+            "value": "1600x900",
+            "label": "1600×900",
+            "raw": "1600x900"
+          },
+          {
+            "value": "1920x1080",
+            "label": "1920×1080",
+            "raw": "1920x1080"
+          },
+          {
+            "value": "2560x1080",
+            "label": "2560×1080",
+            "raw": "2560x1080"
+          },
+          {
+            "value": "2560x1440",
+            "label": "2560×1440",
+            "raw": "2560x1440"
+          },
+          {
+            "value": "3440x1440",
+            "label": "3440×1440",
+            "raw": "3440x1440"
+          },
+          {
+            "value": "3840x1600",
+            "label": "3840×1600",
+            "raw": "3840x1600"
+          },
+          {
+            "value": "3840x2160",
+            "label": "3840×2160",
+            "raw": "3840x2160"
+          }
+        ]
+      },
+      "default": "1920x1080",
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "ResX"
+        },
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "ResY"
+        }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "Fullscreen"
+        }
+      ],
+      "description": "Window mode: Fullscreen = on; Borderless = Fullscreen off + Borderless on; Windowed = both off."
+    },
+    {
+      "id": "borderless",
+      "label": "Borderless window",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "Borderless"
+        }
+      ]
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "UseVsync"
+        }
+      ]
+    },
+    {
+      "id": "uncapped",
+      "label": "Uncapped frame rate",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "UncappedFramerate"
+        }
+      ]
+    },
+    {
+      "id": "worldDetail",
+      "label": "World detail",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Performance",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "Quality",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "High quality",
+            "raw": "2"
+          }
+        ]
+      },
+      "default": 1,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "DetailMode"
+        }
+      ]
+    },
+    {
+      "id": "anisotropy",
+      "label": "Anisotropic filtering",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Off",
+            "raw": "0"
+          },
+          {
+            "value": 2,
+            "label": "2×",
+            "raw": "2"
+          },
+          {
+            "value": 4,
+            "label": "4×",
+            "raw": "4"
+          },
+          {
+            "value": 8,
+            "label": "8×",
+            "raw": "8"
+          },
+          {
+            "value": 16,
+            "label": "16×",
+            "raw": "16"
+          }
+        ]
+      },
+      "default": 4,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "MaxAnisotropy"
+        }
+      ]
+    },
+    {
+      "id": "effectsIntensity",
+      "label": "High effects intensity",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "FullEffectIntensity"
+        }
+      ]
+    },
+    {
+      "id": "dynamicShadows",
+      "label": "Dynamic shadows",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "DynamicShadows"
+        }
+      ]
+    },
+    {
+      "id": "ambientOcclusion",
+      "label": "Ambient occlusion",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "AmbientOcclusion"
+        }
+      ]
+    },
+    {
+      "id": "bloom",
+      "label": "Bloom",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "Bloom"
+        }
+      ]
+    },
+    {
+      "id": "depthOfField",
+      "label": "Depth of field",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "DepthOfField"
+        }
+      ]
+    },
+    {
+      "id": "lensFlares",
+      "label": "Lens flares",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "LensFlares"
+        }
+      ]
+    },
+    {
+      "id": "motionBlur",
+      "label": "Motion blur",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "True",
+        "falseRaw": "False"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "SystemSettings",
+          "key": "MotionBlur"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "performance",
+      "values": {
+        "worldDetail": 0,
+        "dynamicShadows": false,
+        "ambientOcclusion": false,
+        "bloom": false,
+        "depthOfField": false,
+        "lensFlares": false,
+        "motionBlur": false,
+        "effectsIntensity": false
+      }
+    },
+    {
+      "name": "quality",
+      "values": {
+        "worldDetail": 2,
+        "dynamicShadows": true,
+        "ambientOcclusion": true,
+        "bloom": true,
+        "depthOfField": false,
+        "lensFlares": false,
+        "motionBlur": false,
+        "effectsIntensity": true
+      }
+    }
+  ]
+}
