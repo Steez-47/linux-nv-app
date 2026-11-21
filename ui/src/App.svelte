@@ -15,8 +15,8 @@
   let scrollEl = $state<HTMLElement | null>(null)
 
   onMount(async () => {
-    await app.init()
-    await telemetry.start(app.selectedGpuIndex)
+    // Independent: a failure in one must never block the other (e.g. live telemetry).
+    await Promise.allSettled([app.init(), telemetry.start(0)])
   })
 
   onDestroy(() => {

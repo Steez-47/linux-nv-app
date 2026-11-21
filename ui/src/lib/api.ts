@@ -8,24 +8,23 @@ import type {
   OverlayStatus, SystemInfo,
 } from './types'
 import { EVENTS } from './types'
+// Static imports: these modules are tiny and safe to load in a plain browser (only *calling*
+// them needs Tauri). Dynamic imports here proved fragile during Vite dep re-optimization.
+import { invoke, convertFileSrc } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  if (isTauri) {
-    const { invoke } = await import('@tauri-apps/api/core')
-    return invoke<T>(cmd, args)
-  }
+  if (isTauri) return invoke<T>(cmd, args)
   const { mockInvoke } = await import('./mock')
   return mockInvoke<T>(cmd, args)
 }
 
 type Unlisten = () => void
 async function on<T>(event: string, cb: (payload: T) => void): Promise<Unlisten> {
-  if (isTauri) {
-    const { listen } = await import('@tauri-apps/api/event')
-    return listen<T>(event, (e) => cb(e.payload))
-  }
+  if (isTauri) return listen<T>(event, (e) => cb(e.payload))
   const { mockListen } = await import('./mock')
   return mockListen<T>(event, cb)
 }
@@ -34,13 +33,11 @@ async function on<T>(event: string, cb: (payload: T) => void): Promise<Unlisten>
  * Make a backend-provided image URL loadable in the webview. Local `file://` paths
  * (Steam/Heroic cover caches) go through Tauri's asset protocol; https URLs pass through.
  */
-let convertFileSrc: ((p: string) => string) | null = null
-if (isTauri) import('@tauri-apps/api/core').then((m) => { convertFileSrc = m.convertFileSrc })
 export function imageSrc(url: string | null | undefined): string | null {
   if (!url) return null
   if (!url.startsWith('file://')) return url
   const path = decodeURI(url.slice('file://'.length))
-  return convertFileSrc ? convertFileSrc(path) : (window as any).__TAURI_INTERNALS__?.convertFileSrc?.(path) ?? null
+  return isTauri ? convertFileSrc(path) : null
 }
 
 /** Human-readable message from a rejected command. */
@@ -113,9 +110,7 @@ export const events = {
 /** Window controls for the custom (decorations: false) title bar. No-ops in browser. */
 export const win = {
   async current() {
-    if (!isTauri) return null
-    const { getCurrentWindow } = await import('@tauri-apps/api/window')
-    return getCurrentWindow()
+    return isTauri ? getCurrentWindow() : null
   },
   async minimize() { (await this.current())?.minimize() },
   async toggleMaximize() { (await this.current())?.toggleMaximize() },

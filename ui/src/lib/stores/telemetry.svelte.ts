@@ -15,15 +15,21 @@ class TelemetryStore {
     try {
       const sample = await api.gpuTelemetry(initialGpuIndex)
       this.pushSample(sample)
-    } catch {
-      // Backend may emit shortly via event
+    } catch (e) {
+      console.warn('initial telemetry failed; waiting for events', e)
     }
 
-    this.unlisten = await events.onTelemetry((batch) => {
-      for (const sample of batch) {
-        this.pushSample(sample)
-      }
-    })
+    try {
+      this.unlisten = await events.onTelemetry((batch) => {
+        for (const sample of batch) this.pushSample(sample)
+      })
+    } catch (e) {
+      console.warn('telemetry event subscription failed; falling back to polling', e)
+      const id = setInterval(() => {
+        api.gpuTelemetry(initialGpuIndex).then((s) => this.pushSample(s)).catch(() => {})
+      }, 1000)
+      this.unlisten = () => clearInterval(id)
+    }
   }
 
   stop() {
