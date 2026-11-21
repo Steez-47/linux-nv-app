@@ -159,9 +159,9 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, any> = {}): P
       ctl({ id: 'game.dlssQuality', label: 'DLSS quality', group: 'Upscaling', kind: select([0, 'Auto'], [1, 'Quality'], [2, 'Balanced'], [3, 'Performance']), value: 1, applyTiming: 'restart' }),
       ctl({ id: 'game.textures', label: 'Texture quality', group: 'Quality', kind: select(['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']), value: 'ultra', applyTiming: 'restart' }),
     ] : [])
-    case 'game_set_setting': return r(null)
+    case 'game_set_setting': { const c = (await mockInvoke<Control[]>('game_settings', { gameId: a.gameId })).find((x) => x.id === a.id); return r(c ? { ...c, value: a.value } : null) }
     case 'game_presets': return r(a.gameId === 'steam:1174180' ? ['low', 'medium', 'high', 'ultra'] : [])
-    case 'game_apply_preset': return r([])
+    case 'game_apply_preset': return r(await mockInvoke<Control[]>('game_settings', { gameId: a.gameId }))
     case 'overlay_toggle': overlayVisible = !overlayVisible; emit('nv://overlay-visibility', overlayVisible); return r(status())
     case 'overlay_set_visible': overlayVisible = !!a.visible; emit('nv://overlay-visibility', overlayVisible); return r(status())
     case 'overlay_status': return r(status())
