@@ -30,6 +30,19 @@ async function on<T>(event: string, cb: (payload: T) => void): Promise<Unlisten>
   return mockListen<T>(event, cb)
 }
 
+/**
+ * Make a backend-provided image URL loadable in the webview. Local `file://` paths
+ * (Steam/Heroic cover caches) go through Tauri's asset protocol; https URLs pass through.
+ */
+let convertFileSrc: ((p: string) => string) | null = null
+if (isTauri) import('@tauri-apps/api/core').then((m) => { convertFileSrc = m.convertFileSrc })
+export function imageSrc(url: string | null | undefined): string | null {
+  if (!url) return null
+  if (!url.startsWith('file://')) return url
+  const path = decodeURI(url.slice('file://'.length))
+  return convertFileSrc ? convertFileSrc(path) : (window as any).__TAURI_INTERNALS__?.convertFileSrc?.(path) ?? null
+}
+
 /** Human-readable message from a rejected command. */
 export function errorMessage(e: unknown): string {
   if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message)

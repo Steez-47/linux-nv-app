@@ -42,12 +42,27 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$HOME/.local/share/Steam/appcache/**",
+          "$HOME/.steam/steam/appcache/**",
+          "$HOME/.config/heroic/images-cache/**",
+          "$HOME/.cache/lutris/**",
+          "$HOME/.local/share/lutris/**",
+          "$HOME/.cache/nv-control/**"
+        ]
+      }
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "rpm", "appimage"],
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage"
+    ],
     "category": "Utility",
     "shortDescription": "NVIDIA control panel for Linux",
     "icon": [
@@ -57,8 +72,16 @@
       "icons/icon.png"
     ],
     "linux": {
-      "deb": { "depends": ["libwebkit2gtk-4.1-0"] },
-      "rpm": { "depends": ["webkit2gtk4.1"] }
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1"
+        ]
+      }
     }
   }
 }

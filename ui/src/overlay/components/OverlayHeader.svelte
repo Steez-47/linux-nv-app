@@ -125,7 +125,7 @@
       <div class="ov-cover" class:is-live={isLiveActive}>
         {#if matchedGame?.coverUrl && !coverFailed}
           <img
-            src={matchedGame.coverUrl}
+            src={imageSrc(matchedGame.coverUrl)}
             alt={matchedGame.name}
             onerror={() => (coverFailed = true)}
           />
@@ -232,7 +232,7 @@
           >
             <span class="ov-picker-thumb">
               {#if game.coverUrl}
-                <img src={game.coverUrl} alt="" loading="lazy" />
+                <img src={imageSrc(game.coverUrl)} alt="" loading="lazy" />
               {:else}
                 <OverlayIcon name="gamepad" size={13} />
               {/if}

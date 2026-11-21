@@ -14,10 +14,12 @@ pub(super) fn list(refresh: bool) -> Vec<Game> {
         let mut games = steam::discover();
         games.extend(heroic());
         games.extend(lutris());
+        let settings_env = crate::gamesettings::locate::Env::real();
         for game in &mut games {
             update_profile(game);
+            // File-aware check so generic descriptors (e.g. any Unreal Engine game) are detected.
             game.has_known_settings =
-                crate::gamesettings::has_known_settings(game.app_id.as_deref(), &game.name);
+                crate::gamesettings::known::has_known_settings_for(game, &settings_env);
             game.dlss = dlss::summary(&dlss::scan(game));
         }
         games.sort_by(|a, b| {
