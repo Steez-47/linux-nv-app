@@ -7,7 +7,7 @@
     "frontendDist": "../ui/dist",
     "devUrl": "http://localhost:5173",
     "beforeDevCommand": "npm --prefix ../ui run dev",
-    "beforeBuildCommand": "npm --prefix ../ui run build"
+    "beforeBuildCommand": "npm --prefix ../ui run build && cargo build --release --bins"
   },
   "app": {
     "withGlobalTauri": false,
@@ -76,12 +76,22 @@
       "deb": {
         "depends": [
           "libwebkit2gtk-4.1-0"
-        ]
+        ],
+        "files": {
+          "/usr/libexec/nv-control/nv-control-helper": "target/release/nv-control-helper",
+          "/usr/bin/nv-control-run": "target/release/nv-control-run",
+          "/usr/share/polkit-1/actions/dev.nvcontrol.helper.policy": "polkit/dev.nvcontrol.helper.policy"
+        }
       },
       "rpm": {
         "depends": [
           "webkit2gtk4.1"
-        ]
+        ],
+        "files": {
+          "/usr/libexec/nv-control/nv-control-helper": "target/release/nv-control-helper",
+          "/usr/bin/nv-control-run": "target/release/nv-control-run",
+          "/usr/share/polkit-1/actions/dev.nvcontrol.helper.policy": "polkit/dev.nvcontrol.helper.policy"
+        }
       }
     }
   }
