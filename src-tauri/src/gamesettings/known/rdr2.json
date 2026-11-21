@@ -1,0 +1,1219 @@
+{
+  "id": "rdr2",
+  "name": "Red Dead Redemption 2",
+  "confidence": "verified",
+  "notes": "Keys verified against a real Proton system.xml (version 37). DLSS/FSR/resolution entries are intentionally not exposed: they are index-based and the semantics are not documented. Edit them with the generic editor if needed.",
+  "match": {
+    "appIds": [
+      "1174180"
+    ],
+    "nameRegex": "^red dead redemption 2$"
+  },
+  "files": {
+    "system": {
+      "format": "xml",
+      "locations": [
+        "prefix:Documents/Rockstar Games/Red Dead Redemption 2/Settings/system.xml"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "1",
+        "falseRaw": "0"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "system",
+          "section": "video",
+          "key": "vSync"
+        }
+      ],
+      "description": "Synchronise frames with the monitor refresh rate."
+    },
+    {
+      "id": "tripleBuffered",
+      "label": "Triple buffering",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "system",
+          "section": "video",
+          "key": "tripleBuffered"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "reflex",
+      "label": "NVIDIA Reflex",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "off",
+            "label": "Off",
+            "raw": "kSettingReflex_Off"
+          },
+          {
+            "value": "on",
+            "label": "On",
+            "raw": "kSettingReflex_On"
+          }
+        ]
+      },
+      "default": "on",
+      "targets": [
+        {
+          "file": "system",
+          "section": "video",
+          "key": "ReflexSettings"
+        }
+      ],
+      "description": "Reduces input latency on NVIDIA GPUs."
+    },
+    {
+      "id": "pauseOnFocusLoss",
+      "label": "Pause when unfocused",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "video",
+          "key": "pauseOnFocusLoss"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "hdr",
+      "label": "HDR",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "hdr"
+        }
+      ],
+      "description": "Needs an HDR display; under Proton also needs PROTON_ENABLE_HDR."
+    },
+    {
+      "id": "api",
+      "label": "Graphics API",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "vulkan",
+            "label": "Vulkan",
+            "raw": "kSettingAPI_Vulkan"
+          },
+          {
+            "value": "dx12",
+            "label": "DirectX 12",
+            "raw": "kSettingAPI_DX12"
+          }
+        ]
+      },
+      "default": "vulkan",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "API"
+        }
+      ],
+      "description": "Vulkan is the recommended API under Proton."
+    },
+    {
+      "id": "fxaa",
+      "label": "FXAA",
+      "group": "Anti-aliasing",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "fxaaEnabled"
+        }
+      ]
+    },
+    {
+      "id": "anisotropic",
+      "label": "Anisotropic filtering",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Off",
+            "raw": "0"
+          },
+          {
+            "value": 1,
+            "label": "2×",
+            "raw": "1"
+          },
+          {
+            "value": 2,
+            "label": "4×",
+            "raw": "2"
+          },
+          {
+            "value": 3,
+            "label": "8×",
+            "raw": "3"
+          },
+          {
+            "value": 4,
+            "label": "16×",
+            "raw": "4"
+          }
+        ]
+      },
+      "default": 4,
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "anisotropicFiltering"
+        }
+      ]
+    },
+    {
+      "id": "motionBlur",
+      "label": "Motion blur",
+      "group": "Quality",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "true",
+        "falseRaw": "false"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "motionBlur"
+        }
+      ]
+    },
+    {
+      "id": "texture",
+      "label": "Texture quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "textureQuality"
+        }
+      ]
+    },
+    {
+      "id": "shadow",
+      "label": "Shadow quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "shadowQuality"
+        }
+      ]
+    },
+    {
+      "id": "farShadow",
+      "label": "Far shadow quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "farShadowQuality"
+        }
+      ]
+    },
+    {
+      "id": "reflection",
+      "label": "Reflection quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "reflectionQuality"
+        }
+      ]
+    },
+    {
+      "id": "mirror",
+      "label": "Mirror quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "mirrorQuality"
+        }
+      ]
+    },
+    {
+      "id": "ssao",
+      "label": "Ambient occlusion (SSAO)",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "ssao"
+        }
+      ]
+    },
+    {
+      "id": "tessellation",
+      "label": "Tessellation",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "tessellation"
+        }
+      ]
+    },
+    {
+      "id": "particles",
+      "label": "Particle quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "particleQuality"
+        }
+      ]
+    },
+    {
+      "id": "lighting",
+      "label": "Lighting quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "lightingQuality"
+        }
+      ]
+    },
+    {
+      "id": "ambientLighting",
+      "label": "Ambient lighting quality",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "graphics",
+          "key": "ambientLightingQuality"
+        }
+      ]
+    },
+    {
+      "id": "softShadows",
+      "label": "Soft shadows",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "shadowSoftShadows"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "grassShadows",
+      "label": "Grass shadows",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "shadowGrassShadows"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "waterRefraction",
+      "label": "Water refraction quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "waterRefractionQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "waterReflection",
+      "label": "Water reflection quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "waterReflectionQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "waterLighting",
+      "label": "Water lighting quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "waterLightingQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "fur",
+      "label": "Fur quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "furDisplayQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "trees",
+      "label": "Tree quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "treeQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "scatteringVolume",
+      "label": "Volumetric scattering quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "scatteringVolumeQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "raymarch",
+      "label": "Volumetric raymarch quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "volumetricsRaymarchQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "volumetricLighting",
+      "label": "Volumetric lighting quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "volumetricsLightingQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "terrainShadows",
+      "label": "Terrain shadow quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "terrainShadowQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "decals",
+      "label": "Decal quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "decalQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "pom",
+      "label": "Parallax occlusion mapping",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "POMQuality"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "particleLighting",
+      "label": "Particle lighting quality",
+      "group": "Advanced quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low",
+            "raw": "kSettingLevel_Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium",
+            "raw": "kSettingLevel_Medium"
+          },
+          {
+            "value": "high",
+            "label": "High",
+            "raw": "kSettingLevel_High"
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra",
+            "raw": "kSettingLevel_Ultra"
+          }
+        ]
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "system",
+          "section": "advancedGraphics",
+          "key": "particleLightingQuality"
+        }
+      ],
+      "advanced": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "low",
+      "values": {
+        "texture": "low",
+        "shadow": "low",
+        "farShadow": "low",
+        "reflection": "low",
+        "mirror": "low",
+        "ssao": "low",
+        "tessellation": "low",
+        "particles": "low",
+        "lighting": "low"
+      }
+    },
+    {
+      "name": "medium",
+      "values": {
+        "texture": "medium",
+        "shadow": "medium",
+        "farShadow": "medium",
+        "reflection": "medium",
+        "mirror": "medium",
+        "ssao": "medium",
+        "tessellation": "medium",
+        "particles": "medium",
+        "lighting": "medium"
+      }
+    },
+    {
+      "name": "high",
+      "values": {
+        "texture": "high",
+        "shadow": "high",
+        "farShadow": "high",
+        "reflection": "high",
+        "mirror": "high",
+        "ssao": "high",
+        "tessellation": "high",
+        "particles": "high",
+        "lighting": "high"
+      }
+    },
+    {
+      "name": "ultra",
+      "values": {
+        "texture": "ultra",
+        "shadow": "ultra",
+        "farShadow": "ultra",
+        "reflection": "ultra",
+        "mirror": "ultra",
+        "ssao": "ultra",
+        "tessellation": "ultra",
+        "particles": "ultra",
+        "lighting": "ultra"
+      }
+    }
+  ]
+}

@@ -1,0 +1,325 @@
+{
+  "id": "farmer",
+  "name": "The Farmer Was Replaced",
+  "confidence": "verified",
+  "notes": "options.txt is plain 'key = value' text; all keys verified against a real file. The enum-like options (frames, screen mode, graphics) are exposed as free text because their full value lists are not documented.",
+  "match": {
+    "appIds": [
+      "2060160"
+    ],
+    "nameRegex": "^the farmer was replaced$"
+  },
+  "files": {
+    "options": {
+      "format": "ini",
+      "locations": [
+        "prefix:AppData/LocalLow/TheFarmerWasReplaced/TheFarmerWasReplaced/options.txt",
+        "config:unity3d/TheFarmerWasReplaced/TheFarmerWasReplaced/options.txt"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "frames",
+      "label": "Frame rate mode",
+      "group": "Display",
+      "kind": {
+        "type": "text",
+        "placeholder": null
+      },
+      "default": "full vsync",
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "frames"
+        }
+      ],
+      "description": "Value as used by the game (e.g. 'full vsync')."
+    },
+    {
+      "id": "screenMode",
+      "label": "Screen mode",
+      "group": "Display",
+      "kind": {
+        "type": "text",
+        "placeholder": null
+      },
+      "default": "fullscreen",
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "screen mode"
+        }
+      ],
+      "description": "Value as used by the game (e.g. 'fullscreen')."
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "1280x720",
+            "label": "1280×720",
+            "raw": "1280x720"
+          },
+          {
+            "value": "1600x900",
+            "label": "1600×900",
+            "raw": "1600x900"
+          },
+          {
+            "value": "1920x1080",
+            "label": "1920×1080",
+            "raw": "1920x1080"
+          },
+          {
+            "value": "2560x1080",
+            "label": "2560×1080",
+            "raw": "2560x1080"
+          },
+          {
+            "value": "2560x1440",
+            "label": "2560×1440",
+            "raw": "2560x1440"
+          },
+          {
+            "value": "3440x1440",
+            "label": "3440×1440",
+            "raw": "3440x1440"
+          },
+          {
+            "value": "3840x1600",
+            "label": "3840×1600",
+            "raw": "3840x1600"
+          },
+          {
+            "value": "3840x2160",
+            "label": "3840×2160",
+            "raw": "3840x2160"
+          }
+        ]
+      },
+      "default": "1920x1080",
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "resolution"
+        }
+      ]
+    },
+    {
+      "id": "graphics",
+      "label": "Graphics quality",
+      "group": "Quality",
+      "kind": {
+        "type": "text",
+        "placeholder": null
+      },
+      "default": "high",
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "graphics"
+        }
+      ],
+      "description": "Value as used by the game (e.g. 'high')."
+    },
+    {
+      "id": "vfxLimit",
+      "label": "Visual effects limit",
+      "group": "Quality",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 1000,
+        "step": 1
+      },
+      "default": 200,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "vfx limit"
+        }
+      ],
+      "advanced": true
+    },
+    {
+      "id": "uiSize",
+      "label": "UI size",
+      "group": "Interface",
+      "kind": {
+        "type": "slider",
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.05
+      },
+      "default": 1.0,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "UI size"
+        }
+      ]
+    },
+    {
+      "id": "codeHighlights",
+      "label": "Code highlighting",
+      "group": "Interface",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "enabled",
+        "falseRaw": "disabled"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "code highlights"
+        }
+      ]
+    },
+    {
+      "id": "tabsToSpaces",
+      "label": "Tabs to spaces",
+      "group": "Interface",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "enabled",
+        "falseRaw": "disabled"
+      },
+      "default": false,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "tabs to spaces"
+        }
+      ]
+    },
+    {
+      "id": "volumeVolume",
+      "label": "Master volume",
+      "group": "Audio",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      "default": 0.5,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "volume"
+        }
+      ]
+    },
+    {
+      "id": "musicVolume",
+      "label": "Music volume",
+      "group": "Audio",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      "default": 0.5,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "music volume"
+        }
+      ]
+    },
+    {
+      "id": "sfxVolume",
+      "label": "Effects volume",
+      "group": "Audio",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      "default": 0.5,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "SFX volume"
+        }
+      ]
+    },
+    {
+      "id": "uiVolume",
+      "label": "UI volume",
+      "group": "Audio",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      "default": 0.5,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "UI volume"
+        }
+      ]
+    },
+    {
+      "id": "droneVolume",
+      "label": "Drone volume",
+      "group": "Audio",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      "default": 0.5,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "drone volume"
+        }
+      ]
+    },
+    {
+      "id": "ambienceVolume",
+      "label": "Ambience volume",
+      "group": "Audio",
+      "kind": {
+        "type": "slider",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      "default": 0.5,
+      "targets": [
+        {
+          "file": "options",
+          "section": "",
+          "key": "ambience volume"
+        }
+      ]
+    }
+  ],
+  "presets": []
+}

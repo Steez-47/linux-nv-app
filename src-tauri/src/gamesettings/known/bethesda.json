@@ -1,0 +1,126 @@
+{
+  "id": "bethesda",
+  "name": "Fallout 4 / Skyrim Special Edition",
+  "confidence": "medium",
+  "notes": "Keys come from the documented Fallout4Prefs.ini / SkyrimPrefs.ini [Display] section but were not checked against a real file; controls show as unavailable if a key is absent.",
+  "match": {
+    "appIds": [
+      "377160",
+      "489830",
+      "611670"
+    ],
+    "nameRegex": "^(fallout 4|the elder scrolls v: skyrim special edition)$"
+  },
+  "files": {
+    "prefs": {
+      "format": "ini",
+      "locations": [
+        "prefix:Documents/My Games/Fallout4/Fallout4Prefs.ini",
+        "prefix:Documents/My Games/Skyrim Special Edition/SkyrimPrefs.ini",
+        "prefix:Documents/My Games/Skyrim Special Edition GOG/SkyrimPrefs.ini"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "1280x720",
+            "label": "1280×720",
+            "raw": "1280x720"
+          },
+          {
+            "value": "1600x900",
+            "label": "1600×900",
+            "raw": "1600x900"
+          },
+          {
+            "value": "1920x1080",
+            "label": "1920×1080",
+            "raw": "1920x1080"
+          },
+          {
+            "value": "2560x1080",
+            "label": "2560×1080",
+            "raw": "2560x1080"
+          },
+          {
+            "value": "2560x1440",
+            "label": "2560×1440",
+            "raw": "2560x1440"
+          },
+          {
+            "value": "3440x1440",
+            "label": "3440×1440",
+            "raw": "3440x1440"
+          },
+          {
+            "value": "3840x1600",
+            "label": "3840×1600",
+            "raw": "3840x1600"
+          },
+          {
+            "value": "3840x2160",
+            "label": "3840×2160",
+            "raw": "3840x2160"
+          }
+        ]
+      },
+      "default": "1920x1080",
+      "targets": [
+        {
+          "file": "prefs",
+          "section": "Display",
+          "key": "iSize W"
+        },
+        {
+          "file": "prefs",
+          "section": "Display",
+          "key": "iSize H"
+        }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "1",
+        "falseRaw": "0"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "prefs",
+          "section": "Display",
+          "key": "bFull Screen"
+        }
+      ]
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "kind": {
+        "type": "toggle",
+        "trueRaw": "1",
+        "falseRaw": "0"
+      },
+      "default": true,
+      "targets": [
+        {
+          "file": "prefs",
+          "section": "Display",
+          "key": "iPresentInterval"
+        }
+      ]
+    }
+  ],
+  "presets": []
+}

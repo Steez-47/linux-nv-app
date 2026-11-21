@@ -1,0 +1,227 @@
+{
+  "id": "trackmania",
+  "name": "Trackmania",
+  "confidence": "medium",
+  "notes": "File and keys verified against a real Default.json (Display section); DisplayMode 'windowedfull', Antialiasing 'none'/'_8_samples' and the ScreenSize formats were seen in the real file, the other option values follow the same naming pattern.",
+  "match": {
+    "appIds": [
+      "2225070"
+    ],
+    "nameRegex": "^trackmania(\\b| \\(2020\\))"
+  },
+  "files": {
+    "config": {
+      "format": "json",
+      "locations": [
+        "prefix:Documents/Trackmania/Config/Default.json"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "displayMode",
+      "label": "Display mode",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "fullscreen",
+            "label": "Fullscreen"
+          },
+          {
+            "value": "windowedfull",
+            "label": "Borderless window"
+          },
+          {
+            "value": "windowed",
+            "label": "Windowed"
+          }
+        ]
+      },
+      "default": "windowedfull",
+      "targets": [
+        {
+          "file": "config",
+          "section": "Display",
+          "key": "DisplayMode"
+        }
+      ]
+    },
+    {
+      "id": "fullscreenSize",
+      "label": "Fullscreen resolution",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "1280x720",
+            "label": "1280×720",
+            "raw": "1280 720"
+          },
+          {
+            "value": "1600x900",
+            "label": "1600×900",
+            "raw": "1600 900"
+          },
+          {
+            "value": "1920x1080",
+            "label": "1920×1080",
+            "raw": "1920 1080"
+          },
+          {
+            "value": "2560x1080",
+            "label": "2560×1080",
+            "raw": "2560 1080"
+          },
+          {
+            "value": "2560x1440",
+            "label": "2560×1440",
+            "raw": "2560 1440"
+          },
+          {
+            "value": "3440x1440",
+            "label": "3440×1440",
+            "raw": "3440 1440"
+          },
+          {
+            "value": "3840x1600",
+            "label": "3840×1600",
+            "raw": "3840 1600"
+          },
+          {
+            "value": "3840x2160",
+            "label": "3840×2160",
+            "raw": "3840 2160"
+          }
+        ]
+      },
+      "default": "1920x1080",
+      "targets": [
+        {
+          "file": "config",
+          "section": "Display",
+          "key": "ScreenSizeFS"
+        }
+      ]
+    },
+    {
+      "id": "windowSize",
+      "label": "Window size",
+      "group": "Display",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "1280x720",
+            "label": "1280×720",
+            "raw": "1280x720"
+          },
+          {
+            "value": "1600x900",
+            "label": "1600×900",
+            "raw": "1600x900"
+          },
+          {
+            "value": "1920x1080",
+            "label": "1920×1080",
+            "raw": "1920x1080"
+          },
+          {
+            "value": "2560x1080",
+            "label": "2560×1080",
+            "raw": "2560x1080"
+          },
+          {
+            "value": "2560x1440",
+            "label": "2560×1440",
+            "raw": "2560x1440"
+          },
+          {
+            "value": "3440x1440",
+            "label": "3440×1440",
+            "raw": "3440x1440"
+          },
+          {
+            "value": "3840x1600",
+            "label": "3840×1600",
+            "raw": "3840x1600"
+          },
+          {
+            "value": "3840x2160",
+            "label": "3840×2160",
+            "raw": "3840x2160"
+          }
+        ]
+      },
+      "default": "1920x1080",
+      "targets": [
+        {
+          "file": "config",
+          "section": "Display",
+          "key": "ScreenSizeWin"
+        }
+      ]
+    },
+    {
+      "id": "maxFps",
+      "label": "Max FPS",
+      "group": "Display",
+      "kind": {
+        "type": "slider",
+        "min": 10,
+        "max": 1000,
+        "step": 1,
+        "unit": "fps"
+      },
+      "default": 200,
+      "targets": [
+        {
+          "file": "config",
+          "section": "Display",
+          "key": "MaxFps"
+        }
+      ],
+      "description": "Frame rate cap used by the game."
+    },
+    {
+      "id": "antialiasing",
+      "label": "Multisample anti-aliasing",
+      "group": "Quality",
+      "kind": {
+        "type": "select",
+        "options": [
+          {
+            "value": "none",
+            "label": "Off"
+          },
+          {
+            "value": "2",
+            "label": "2×",
+            "raw": "_2_samples"
+          },
+          {
+            "value": "4",
+            "label": "4×",
+            "raw": "_4_samples"
+          },
+          {
+            "value": "8",
+            "label": "8×",
+            "raw": "_8_samples"
+          }
+        ]
+      },
+      "default": "none",
+      "targets": [
+        {
+          "file": "config",
+          "section": "Display",
+          "key": "Antialiasing"
+        }
+      ]
+    }
+  ],
+  "presets": []
+}
