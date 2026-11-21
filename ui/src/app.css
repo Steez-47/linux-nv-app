@@ -1,0 +1,2 @@
+/* Global base styles for the main window. Owner: Gemini Neon. */
+html, body { margin: 0; height: 100%; background: transparent; color: var(--text); font-family: var(--font-sans); }
