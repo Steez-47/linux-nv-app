@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>NV Control</vendor>
+  <vendor_url>https://github.com/</vendor_url>
+  <icon_name>nv-control</icon_name>
+
+  <action id="dev.nvcontrol.helper.run">
+    <description>Change NVIDIA GPU settings</description>
+    <message>Authentication is required to change GPU power, clock and fan settings</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <!-- Remember the authorization for a few minutes so dragging a slider
+           doesn't prompt on every change. -->
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <!-- Must match the installed helper path exactly (see README.md). -->
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/nv-control/nv-control-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>
