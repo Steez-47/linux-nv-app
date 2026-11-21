@@ -2550,6 +2550,7 @@ dependencies = [
  "dirs 6.0.0",
  "futures-util",
  "keyvalues-parser",
+ "libc",
  "log",
  "nvml-wrapper",
  "once_cell",
