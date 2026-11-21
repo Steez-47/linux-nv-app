@@ -2,6 +2,7 @@
   import type { ActiveGame, Game } from '../../lib/types'
   import { GLOBAL_PROFILE_ID } from '../../lib/types'
   import OverlayIcon from './OverlayIcon.svelte'
+  import { imageSrc } from '../../lib/api'
 
   let {
     activeGame,
