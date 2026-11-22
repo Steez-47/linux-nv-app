@@ -10,7 +10,8 @@ ui:             ## UI only in a browser with the mock backend
 	cd ui && npm run dev
 
 build:          ## Release bundles (rpm/deb/AppImage) in src-tauri/target/release/bundle
-	$(TAURI) build
+	# packaging/pkgconfig: lets the bundler find libappindicator3 on Fedora without the -devel package
+	PKG_CONFIG_PATH=$(CURDIR)/packaging/pkgconfig:$$PKG_CONFIG_PATH $(TAURI) build
 
 test:
 	cargo test --manifest-path src-tauri/Cargo.toml

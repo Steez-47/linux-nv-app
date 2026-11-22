@@ -1,0 +1,8 @@
+prefix=/usr
+libdir=/usr/lib64
+includedir=/usr/include/libappindicator3-0.1
+Name: appindicator3-0.1
+Description: shim for installed libappindicator3.so.1 (bundling only)
+Version: 12.10.1
+Libs: -L${libdir} -lappindicator3
+Cflags: -I${includedir}

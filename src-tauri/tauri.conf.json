@@ -7,7 +7,7 @@
     "frontendDist": "../ui/dist",
     "devUrl": "http://localhost:5173",
     "beforeDevCommand": "npm --prefix ../ui run dev",
-    "beforeBuildCommand": "npm --prefix ../ui run build && cargo build --release --bins"
+    "beforeBuildCommand": "npm --prefix ../ui run build && cargo build --release --bins --manifest-path ../src-tauri/Cargo.toml"
   },
   "app": {
     "withGlobalTauri": false,
@@ -79,7 +79,6 @@
         ],
         "files": {
           "/usr/libexec/nv-control/nv-control-helper": "target/release/nv-control-helper",
-          "/usr/bin/nv-control-run": "target/release/nv-control-run",
           "/usr/share/polkit-1/actions/dev.nvcontrol.helper.policy": "polkit/dev.nvcontrol.helper.policy"
         }
       },
@@ -89,7 +88,6 @@
         ],
         "files": {
           "/usr/libexec/nv-control/nv-control-helper": "target/release/nv-control-helper",
-          "/usr/bin/nv-control-run": "target/release/nv-control-run",
           "/usr/share/polkit-1/actions/dev.nvcontrol.helper.policy": "polkit/dev.nvcontrol.helper.policy"
         }
       }
