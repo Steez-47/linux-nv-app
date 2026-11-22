@@ -77,7 +77,7 @@
             <polyline points={tempPolyline} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         {:else}
-          <div class="ov-bar"><span style:width="0%"></span></div>
+          <div class="ov-bar"><span style:transform="scaleX(0)"></span></div>
         {/if}
       </div>
     </div>
@@ -99,7 +99,7 @@
             <polyline points={utilPolyline} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         {:else}
-          <div class="ov-bar"><span style:width="{telemetry?.gpuUtilPct ?? 0}%"></span></div>
+          <div class="ov-bar"><span style:transform="scaleX({(telemetry?.gpuUtilPct ?? 0) / 100})"></span></div>
         {/if}
       </div>
     </div>
@@ -117,7 +117,7 @@
         </span>
       </div>
       <div class="ov-bar">
-        <span style:width="{powerPct}%"></span>
+        <span style:transform="scaleX({powerPct / 100})"></span>
       </div>
     </div>
 
@@ -133,7 +133,7 @@
         </span>
       </div>
       <div class="ov-bar">
-        <span style:width="{vramPct}%"></span>
+        <span style:transform="scaleX({vramPct / 100})"></span>
       </div>
     </div>
 
@@ -266,10 +266,12 @@
 
   .ov-bar span {
     display: block;
+    width: 100%;
     height: 100%;
     border-radius: inherit;
     background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.75), var(--accent));
-    transition: width var(--dur-med) var(--ease-out);
+    transform-origin: left center;
+    transition: transform var(--dur-med) var(--ease-out);
   }
 
   .ov-clock-right {

@@ -93,22 +93,12 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 12px;
+    background: var(--sidebar-bg);
     border-right: 1px solid var(--divider);
     flex-shrink: 0;
     position: relative;
-    isolation: isolate;
+    contain: layout paint;
     transition: width var(--dur-med) var(--ease-out);
-  }
-
-  .sidebar::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--sidebar-bg);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    pointer-events: none;
   }
 
   .sidebar.collapsed {

@@ -63,13 +63,16 @@
     gap: 8px;
     padding: 8px 10px;
     border-radius: 11px;
-    background: var(--ov-panel-bg);
+    background: var(--ov-popover-bg);
     border: 1px solid var(--ov-border-strong);
     box-shadow: 0 10px 28px rgb(0 0 0 / 0.55);
-    backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-saturate));
     font-size: 11.5px;
     color: var(--text);
     animation: ov-toast-in var(--dur-fast) var(--ease-spring);
+  }
+
+  :root[data-reduce-motion='true'] .ov-toast {
+    animation: none;
   }
 
   .ov-toast[data-kind='error'] {

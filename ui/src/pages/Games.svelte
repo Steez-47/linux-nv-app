@@ -325,6 +325,7 @@
     aspect-ratio: 2 / 3;
     cursor: pointer;
     text-align: left;
+    contain: layout paint;
     transition:
       transform var(--dur-med) var(--ease-spring),
       border-color var(--dur-fast) var(--ease-out),
@@ -412,14 +413,12 @@
     border-radius: 999px;
     font-size: 10.5px;
     font-weight: 600;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
   }
 
   .pill-runtime {
-    background: rgb(10 14 22 / 0.62);
+    background: rgb(10 14 22 / 0.78);
     border: 1px solid rgb(255 255 255 / 0.18);
-    color: rgb(255 255 255 / 0.9);
+    color: rgb(255 255 255 / 0.92);
   }
 
   .pill-dlss {

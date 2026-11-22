@@ -65,7 +65,7 @@
 >
   <div class="track-wrap">
     <div class="track-bg">
-      <div class="track-fill" style="width: {pct}%"></div>
+      <div class="track-fill" style="transform: scaleX({pct / 100})"></div>
     </div>
 
     <div class="thumb-visual" class:dragging style="left: {pct}%">
@@ -126,10 +126,11 @@
   }
 
   .track-fill {
+    width: 100%;
     height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.72), var(--accent));
-    box-shadow: 0 0 14px rgb(var(--accent-rgb) / 0.75);
+    transform-origin: left center;
   }
 
   .thumb-visual {
@@ -170,7 +171,6 @@
     background: var(--popover-bg);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
-    backdrop-filter: blur(16px);
     color: var(--text);
     font-size: 11px;
     font-weight: 600;

@@ -66,6 +66,7 @@
 
   let telemetry = $state<GpuTelemetry | null>(null)
   let telemetryHistory = $state<GpuTelemetry[]>([])
+  let telemetryBuffer: GpuTelemetry[] = []
 
   let profileControls = $state<Control[]>([])
   let profileLoading = $state(false)
@@ -203,8 +204,17 @@
   }
 
   function pushTelemetry(sample: GpuTelemetry) {
+    telemetryBuffer = [...telemetryBuffer.slice(-(MAX_HISTORY - 1)), sample]
+    if (!visible) return
     telemetry = sample
-    telemetryHistory = [...telemetryHistory.slice(-(MAX_HISTORY - 1)), sample]
+    telemetryHistory = telemetryBuffer
+  }
+
+  function flushTelemetryBuffer() {
+    if (telemetryBuffer.length > 0) {
+      telemetry = telemetryBuffer[telemetryBuffer.length - 1]
+      telemetryHistory = telemetryBuffer
+    }
   }
 
   function stepTab(dir: -1 | 1) {
@@ -327,10 +337,12 @@
 
         if (isTauri) {
           visible = status.visible
+          if (visible) flushTelemetryBuffer()
         } else {
           const params = new URLSearchParams(window.location.search)
           if (params.get('hidden') !== '1') {
             visible = true
+            flushTelemetryBuffer()
             api.overlaySetVisible(true).catch(() => {})
           }
           const gameParam = params.get('game')
@@ -361,7 +373,8 @@
       unsubs.push(
         await events.onOverlayVisibility((v) => {
           visible = v
-          if (!v) pickerOpen = false
+          if (v) flushTelemetryBuffer()
+          else pickerOpen = false
         }),
       )
       unsubs.push(
@@ -720,7 +733,8 @@
     align-items: center;
   }
 
-  /* Liquid glass HUD panel */
+  /* Liquid glass HUD panel (translucent over transparent overlay window; avoids
+     expensive live backdrop-filter / filter:blur over running games) */
   .ov-panel {
     position: relative;
     width: min(400px, 100%);
@@ -729,20 +743,17 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    contain: layout paint;
     border-radius: var(--radius-xl);
     background: var(--ov-panel-bg);
     border: 1px solid var(--ov-border);
     box-shadow: var(--ov-edge-glow);
-    backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-saturate));
-    -webkit-backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-saturate));
 
     opacity: 0;
-    filter: blur(8px);
     pointer-events: none;
     transition:
       opacity var(--dur-med) var(--ease-out),
-      transform var(--dur-med) var(--ease-spring),
-      filter var(--dur-med) var(--ease-out);
+      transform var(--dur-med) var(--ease-spring);
   }
 
   .ov-panel[data-pos='right'] {
@@ -760,7 +771,6 @@
 
   .ov-panel.is-visible {
     opacity: 1;
-    filter: blur(0px);
     transform: translateX(0) translateY(0) scale(1);
     pointer-events: auto;
   }

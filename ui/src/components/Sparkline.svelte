@@ -87,14 +87,12 @@
       <path d={primary.area} fill="url(#spark-grad-{uid})" />
       <path d={primary.line} fill="none" stroke={color} stroke-width="2" vector-effect="non-scaling-stroke" />
     {/if}
-  </svg>
 
-  {#if primary.last}
-    <span
-      class="dot"
-      style="left: {(primary.last.x / width) * 100}%; top: {(primary.last.y / height) * 100}%; background: {color}; box-shadow: 0 0 10px {color}"
-    ></span>
-  {/if}
+    {#if primary.last}
+      <circle cx={primary.last.x} cy={primary.last.y} r="6" fill={color} fill-opacity="0.24" />
+      <circle cx={primary.last.x} cy={primary.last.y} r="3" fill={color} />
+    {/if}
+  </svg>
 </div>
 
 <style>
@@ -103,20 +101,12 @@
     width: 100%;
     overflow: hidden;
     border-radius: var(--radius-xs);
+    contain: strict;
   }
 
   svg {
     display: block;
     width: 100%;
     height: 100%;
-  }
-
-  .dot {
-    position: absolute;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
   }
 </style>

@@ -472,14 +472,16 @@
     right: 10px;
     top: calc(100% + 6px);
     border-radius: var(--radius-md);
-    background: var(--ov-panel-bg);
+    background: var(--ov-popover-bg);
     border: 1px solid var(--ov-border-strong);
     box-shadow: var(--ov-edge-glow);
-    backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-saturate));
-    -webkit-backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-saturate));
     padding: 8px;
     z-index: 40;
     animation: ov-pop-in var(--dur-fast) var(--ease-spring);
+  }
+
+  :root[data-reduce-motion='true'] .ov-picker {
+    animation: none;
   }
 
   @keyframes ov-pop-in {

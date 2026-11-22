@@ -27,8 +27,9 @@
     0 0 32px -10px rgb(var(--accent-rgb) / 0.36),
     0 24px 60px -16px rgb(0 0 0 / 0.78);
   --ov-text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
-  --ov-blur: 32px;
-  --ov-saturate: 185%;
+  --ov-popover-bg: rgb(14 18 25 / 0.96);
+  --ov-blur: 0px;
+  --ov-saturate: 100%;
   --ov-track: rgb(255 255 255 / 0.14);
   --ov-focus-ring: 0 0 0 2px rgb(var(--accent-rgb) / 0.85), 0 0 14px rgb(var(--accent-rgb) / 0.45);
 }
@@ -58,6 +59,7 @@
     0 0 32px -10px rgb(var(--accent-rgb) / 0.28),
     0 24px 54px -18px rgb(15 23 40 / 0.40);
   --ov-text-shadow: none;
+  --ov-popover-bg: rgb(246 249 253 / 0.97);
   --ov-track: rgb(15 23 36 / 0.13);
 }
 
@@ -65,6 +67,7 @@
   --ov-blur: 0px;
   --ov-saturate: 100%;
   --ov-panel-bg: rgb(17 20 25);
+  --ov-popover-bg: rgb(22 26 33);
   --ov-surface: rgb(27 31 39);
   --ov-surface-hover: rgb(35 40 49);
   --ov-surface-active: rgb(42 48 58);
@@ -73,6 +76,7 @@
 
 :root[data-theme='light'][data-reduce-transparency='true'] {
   --ov-panel-bg: rgb(241 244 249);
+  --ov-popover-bg: rgb(255 255 255);
   --ov-surface: rgb(255 255 255);
   --ov-surface-hover: rgb(232 237 245);
   --ov-surface-active: rgb(222 229 240);
@@ -168,4 +172,16 @@ body {
 
 .ov-spin {
   animation: ov-spin 0.8s linear infinite;
+}
+
+:root[data-reduce-motion='true'] .ov-value-pulse,
+:root[data-reduce-motion='true'] .ov-spin {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-value-pulse,
+  .ov-spin {
+    animation: none !important;
+  }
 }

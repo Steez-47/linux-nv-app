@@ -73,11 +73,10 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    border-radius: var(--radius-lg);
     overflow: hidden;
     background: var(--bg-gradient);
     border: 1px solid var(--window-border);
-    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.16) inset;
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.14) inset;
   }
 
   .ambient-layer {
@@ -106,7 +105,6 @@
       rgb(var(--accent-rgb) / 0.11) 36%,
       transparent 70%
     );
-    animation: drift1 26s ease-in-out infinite alternate;
   }
 
   .blob-2 {
@@ -120,7 +118,6 @@
       rgb(76 138 255 / 0.08) 38%,
       transparent 70%
     );
-    animation: drift2 32s ease-in-out infinite alternate;
   }
 
   .blob-3 {
@@ -134,7 +131,6 @@
       rgb(146 96 255 / 0.06) 38%,
       transparent 70%
     );
-    animation: drift3 29s ease-in-out infinite alternate;
   }
 
   :root[data-theme="light"] .blob {
@@ -143,31 +139,6 @@
 
   :root[data-reduce-transparency="true"] .ambient-layer {
     display: none;
-  }
-
-  :root[data-reduce-motion="true"] .blob {
-    animation: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .blob {
-      animation: none;
-    }
-  }
-
-  @keyframes drift1 {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(65px, 42px) scale(1.1); }
-  }
-
-  @keyframes drift2 {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(-55px, 60px) scale(1.08); }
-  }
-
-  @keyframes drift3 {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(40px, -45px) scale(1.06); }
   }
 
   .workspace {

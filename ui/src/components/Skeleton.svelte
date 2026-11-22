@@ -12,17 +12,17 @@
 
 <style>
   .skeleton {
-    background: linear-gradient(
-      90deg,
-      var(--surface-subtle) 0%,
-      var(--glass-bg-hover) 50%,
-      var(--surface-subtle) 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.5s linear infinite;
+    background: var(--surface-pill);
+    animation: skeletonPulse 1.6s ease-in-out infinite;
   }
 
   :root[data-reduce-motion="true"] .skeleton {
     animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
   }
 </style>

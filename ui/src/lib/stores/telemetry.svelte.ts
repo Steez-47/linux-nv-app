@@ -5,12 +5,24 @@ const MAX_SAMPLES = 60
 
 class TelemetryStore {
   byGpu = $state<Record<number, GpuTelemetry[]>>({})
+  private buffer: Record<number, GpuTelemetry[]> = {}
   private unlisten: (() => void) | null = null
+  private visHandler: (() => void) | null = null
   private started = false
 
   async start(initialGpuIndex = 0) {
     if (this.started) return
     this.started = true
+
+    if (typeof document !== 'undefined') {
+      this.visHandler = () => {
+        if (!document.hidden) {
+          // Flush buffered telemetry once the window becomes visible again.
+          this.byGpu = { ...this.buffer }
+        }
+      }
+      document.addEventListener('visibilitychange', this.visHandler)
+    }
 
     try {
       const sample = await api.gpuTelemetry(initialGpuIndex)
@@ -35,12 +47,18 @@ class TelemetryStore {
   stop() {
     this.unlisten?.()
     this.unlisten = null
+    if (typeof document !== 'undefined' && this.visHandler) {
+      document.removeEventListener('visibilitychange', this.visHandler)
+      this.visHandler = null
+    }
     this.started = false
   }
 
   private pushSample(sample: GpuTelemetry) {
-    const prev = this.byGpu[sample.index] ?? []
+    const prev = this.buffer[sample.index] ?? []
     const next = prev.length >= MAX_SAMPLES ? [...prev.slice(prev.length - MAX_SAMPLES + 1), sample] : [...prev, sample]
+    this.buffer[sample.index] = next
+    if (typeof document !== 'undefined' && document.hidden) return
     this.byGpu = { ...this.byGpu, [sample.index]: next }
   }
 

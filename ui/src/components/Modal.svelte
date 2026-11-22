@@ -51,14 +51,17 @@
     position: fixed;
     inset: 0;
     z-index: 90;
-    background: rgb(0 0 0 / 0.48);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgb(4 7 12 / 0.62);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
     animation: fadeIn var(--dur-fast) var(--ease-out) both;
+  }
+
+  :root[data-reduce-motion="true"] .backdrop,
+  :root[data-reduce-motion="true"] .dialog {
+    animation: none;
   }
 
   @keyframes fadeIn {

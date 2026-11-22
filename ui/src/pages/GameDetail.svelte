@@ -848,6 +848,7 @@
     position: relative;
     overflow: hidden;
     padding: 20px 22px;
+    contain: layout paint;
   }
 
   .banner-bg {
@@ -856,9 +857,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0.28;
-    filter: blur(10px) saturate(1.25);
-    transform: scale(1.06);
+    opacity: 0.22;
     pointer-events: none;
   }
 

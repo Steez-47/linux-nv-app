@@ -62,6 +62,19 @@
           stroke-linecap="round"
         />
         <circle
+          class="arc arc-glow"
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={colorVar}
+          stroke-width={stroke + 6}
+          stroke-opacity="0.16"
+          stroke-dasharray="{arcLength} {circumference}"
+          stroke-dashoffset={dashOffset}
+          stroke-linecap="round"
+        />
+        <circle
           class="arc"
           cx={size / 2}
           cy={size / 2}
@@ -72,7 +85,6 @@
           stroke-dasharray="{arcLength} {circumference}"
           stroke-dashoffset={dashOffset}
           stroke-linecap="round"
-          style="filter: drop-shadow(0 0 8px color-mix(in srgb, {colorVar} 55%, transparent))"
         />
       </g>
     </svg>
@@ -95,6 +107,7 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
+    contain: layout paint;
   }
 
   .ring {
@@ -106,8 +119,8 @@
 
   .arc {
     transition:
-      stroke-dashoffset 420ms var(--ease-out),
-      stroke 300ms var(--ease-out);
+      stroke-dashoffset var(--dur-med) var(--ease-out),
+      stroke var(--dur-med) var(--ease-out);
   }
 
   .center {

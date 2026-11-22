@@ -142,22 +142,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    background: var(--titlebar-bg);
     border-bottom: 1px solid var(--divider);
     flex-shrink: 0;
     position: relative;
     z-index: 20;
-    isolation: isolate;
-  }
-
-  .titlebar::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--titlebar-bg);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    pointer-events: none;
+    contain: layout paint;
   }
 
   .left,

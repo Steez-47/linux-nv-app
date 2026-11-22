@@ -184,10 +184,19 @@
     box-shadow:
       0 1px 0 0 rgb(255 255 255 / 0.2) inset,
       0 22px 48px -12px rgb(0 0 0 / 0.55);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     z-index: 60;
     animation: dropIn var(--dur-fast) var(--ease-out) both;
+  }
+
+  :root[data-reduce-transparency="true"] .menu {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :root[data-reduce-motion="true"] .menu {
+    animation: none;
   }
 
   @keyframes dropIn {

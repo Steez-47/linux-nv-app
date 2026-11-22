@@ -100,8 +100,22 @@
 
     <div class="row">
       <div class="meta">
+        <div class="label">Performance mode (reduced effects)</div>
+        <p class="desc">Disable all translucency, blur, ambient gradients, and transitions for minimal GPU/CPU overhead.</p>
+      </div>
+      <div class="widget">
+        <GlassToggle
+          checked={app.settings.reduceTransparency && app.settings.reduceMotion}
+          ariaLabel="Performance mode (reduced effects)"
+          onchange={(v) => app.updateSettings({ reduceTransparency: v, reduceMotion: v })}
+        />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="meta">
         <div class="label">Reduce transparency</div>
-        <p class="desc">Use solid, high-contrast surfaces instead of translucent backdrop blur.</p>
+        <p class="desc">Use solid, high-contrast surfaces and disable remaining popover blur and ambient glow.</p>
       </div>
       <div class="widget">
         <GlassToggle
@@ -115,7 +129,7 @@
     <div class="row">
       <div class="meta">
         <div class="label">Reduce motion</div>
-        <p class="desc">Minimize spring transitions and pause ambient background gradients.</p>
+        <p class="desc">Disable spring transitions, gauge easing, and page entrance animations.</p>
       </div>
       <div class="widget">
         <GlassToggle

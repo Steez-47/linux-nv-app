@@ -12,7 +12,7 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
-  background: transparent;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 13.5px;
@@ -66,31 +66,19 @@ h1, h2, h3, h4, p {
 }
 
 /* Elevated & interactive glass utilities.
-   Backdrop blur lives on ::after (z-index: -1) inside an isolated stacking context so
-   WebKitGTK/Chromium never drops foreground text paint when animating ambient layers. */
+   Uses translucent layered gradients + specular top-edge sheen over the static ambient
+   backdrop instead of per-card live backdrop-filter blur, keeping scrolling and 240Hz
+   compositing fast in WebKitGTK. */
 .glass-card,
 .glass-card-strong {
   position: relative;
-  isolation: isolate;
+  background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--glass-shadow);
 }
 
-.glass-card::after,
-.glass-card-strong::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  z-index: -1;
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  pointer-events: none;
-}
-
-.glass-card-strong::after {
+.glass-card-strong {
   background: var(--glass-bg-strong);
 }
 
@@ -361,23 +349,12 @@ input:focus-visible {
   animation-delay: calc(min(var(--i, 0), 12) * 32ms);
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes pulseDot {
+@keyframes skeletonPulse {
   0%, 100% {
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0.45;
   }
   50% {
-    opacity: 0.45;
-    transform: scale(0.82);
+    opacity: 0.85;
   }
 }
 
@@ -386,21 +363,18 @@ input:focus-visible {
   height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.8);
-  animation: pulseDot 2.2s ease-in-out infinite;
+  box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.7);
   flex-shrink: 0;
 }
 
 :root[data-reduce-motion="true"] .page-enter,
-:root[data-reduce-motion="true"] .stagger-item,
-:root[data-reduce-motion="true"] .live-dot {
+:root[data-reduce-motion="true"] .stagger-item {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
-  .stagger-item,
-  .live-dot {
+  .stagger-item {
     animation: none !important;
   }
 }

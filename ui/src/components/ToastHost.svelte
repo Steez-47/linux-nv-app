@@ -52,9 +52,18 @@
     box-shadow:
       0 1px 0 0 rgb(255 255 255 / 0.18) inset,
       0 18px 36px -12px rgb(0 0 0 / 0.52);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     animation: toastIn var(--dur-med) var(--ease-spring) both;
+  }
+
+  :root[data-reduce-transparency="true"] .toast {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :root[data-reduce-motion="true"] .toast {
+    animation: none;
   }
 
   @keyframes toastIn {

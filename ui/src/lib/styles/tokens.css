@@ -39,8 +39,8 @@
     0 1px 0 0 rgb(255 255 255 / 0.16) inset,
     0 -1px 0 0 rgb(255 255 255 / 0.03) inset,
     0 18px 44px -18px rgb(0 0 0 / 0.65);
-  --glass-blur: 28px;
-  --glass-saturate: 180%;
+  --glass-blur: 14px;
+  --glass-saturate: 135%;
   --danger: #ff5c6c;
   --warning: #ffb84d;
   --success: #4ade80;
@@ -52,9 +52,9 @@
   --surface-pill: rgb(255 255 255 / 0.07);
   --divider: rgb(255 255 255 / 0.08);
   --window-border: rgb(255 255 255 / 0.14);
-  --sidebar-bg: rgb(10 14 22 / 0.42);
-  --titlebar-bg: rgb(10 14 22 / 0.28);
-  --popover-bg: rgb(18 22 30 / 0.88);
+  --sidebar-bg: rgb(10 14 22 / 0.58);
+  --titlebar-bg: rgb(10 14 22 / 0.52);
+  --popover-bg: rgb(18 22 30 / 0.92);
   color-scheme: dark;
 }
 
@@ -87,14 +87,15 @@
   --surface-pill: rgb(15 23 42 / 0.06);
   --divider: rgb(15 23 42 / 0.08);
   --window-border: rgb(255 255 255 / 0.85);
-  --sidebar-bg: rgb(255 255 255 / 0.46);
-  --titlebar-bg: rgb(255 255 255 / 0.36);
-  --popover-bg: rgb(250 252 255 / 0.94);
+  --sidebar-bg: rgb(255 255 255 / 0.64);
+  --titlebar-bg: rgb(255 255 255 / 0.60);
+  --popover-bg: rgb(250 252 255 / 0.96);
   color-scheme: light;
 }
 
 :root[data-reduce-transparency="true"] {
   --glass-blur: 0px;
+  --glass-saturate: 100%;
   --glass-bg: rgb(22 26 33);
   --glass-bg-strong: rgb(30 35 44);
   --glass-bg-hover: rgb(38 44 55);
@@ -105,6 +106,7 @@
 
 :root[data-theme="light"][data-reduce-transparency="true"] {
   --glass-blur: 0px;
+  --glass-saturate: 100%;
   --glass-bg: rgb(255 255 255);
   --glass-bg-strong: rgb(246 248 252);
   --glass-bg-hover: rgb(238 242 248);
@@ -128,11 +130,9 @@
   }
 }
 
-/* The canonical glass surface. */
+/* The canonical glass surface (translucent + specular highlight without expensive live blur). */
 .glass {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
 }

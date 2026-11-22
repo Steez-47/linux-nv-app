@@ -343,6 +343,7 @@
   .hero {
     padding: 20px 22px;
     overflow: hidden;
+    contain: layout paint;
   }
 
   .hero-glow {
@@ -495,6 +496,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    contain: layout paint;
   }
 
   .charts-grid {
@@ -508,6 +510,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    contain: layout paint;
   }
 
   .chart-head {
@@ -581,6 +584,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    contain: layout paint;
   }
 
   .proc-head {
