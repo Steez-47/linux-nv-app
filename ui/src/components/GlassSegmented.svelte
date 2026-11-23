@@ -24,52 +24,72 @@
   }: Props<T> = $props()
 
   let containerEl = $state<HTMLDivElement | null>(null)
+  let thumbEl = $state<HTMLSpanElement | null>(null)
   let btnEls = $state<(HTMLButtonElement | null)[]>([])
   let pillLeft = $state(0)
   let pillWidth = $state(0)
   let pillReady = $state(false)
+  let prevLeft: number | null = null
 
   const activeIndex = $derived(
     options.findIndex((o) => JSON.stringify(o.value) === JSON.stringify(value)),
   )
 
-  function updatePill() {
+  function updatePill(animate = true) {
     if (!containerEl || activeIndex < 0) {
       pillReady = false
       return
     }
     const btn = btnEls[activeIndex]
     if (!btn) return
-    pillLeft = btn.offsetLeft
-    pillWidth = btn.offsetWidth
+    const pos = btn.offsetLeft
+    const w = btn.offsetWidth
+    pillLeft = pos
+    pillWidth = w
     pillReady = true
+
+    if (animate && prevLeft != null && prevLeft !== pos && thumbEl?.animate) {
+      const reduced = document.documentElement.dataset.motion === 'reduced'
+      if (!reduced) {
+        const d = Math.min(Math.abs(pos - prevLeft) / (w || 1), 3)
+        const s = 1 + Math.min(0.12 * d, 0.3)
+        const k = 1 - Math.min(0.06 * d, 0.14)
+        thumbEl.animate(
+          [{ scale: '1 1' }, { scale: `${s} ${k}`, offset: 0.35 }, { scale: '1 1' }],
+          { duration: 340, easing: 'ease-out' },
+        )
+      }
+    }
+    prevLeft = pos
   }
 
   $effect(() => {
     void activeIndex
     void options.length
-    updatePill()
+    updatePill(pillReady)
     if (!containerEl) return
-    const ro = new ResizeObserver(() => updatePill())
+    const ro = new ResizeObserver(() => updatePill(false))
     ro.observe(containerEl)
     return () => ro.disconnect()
   })
 </script>
 
+<!-- STZ 2.4.01 · Segmented control with sliding liquid thumb -->
 <div
   bind:this={containerEl}
-  class="segmented"
-  class:sm={size === 'sm'}
-  class:disabled
+  class="seg"
+  class:seg--sm={size === 'sm'}
+  class:is-disabled={disabled}
   role="radiogroup"
   aria-label={ariaLabel}
 >
   {#if pillReady}
-    <div
-      class="pill"
+    <span
+      bind:this={thumbEl}
+      class="liquid-thumb"
       style="transform: translateX({pillLeft}px); width: {pillWidth}px"
       aria-hidden="true"
-    ></div>
+    ></span>
   {/if}
 
   {#each options as opt, idx}
@@ -81,8 +101,6 @@
       aria-checked={selected}
       {disabled}
       title={opt.description ?? opt.label}
-      class="seg-btn"
-      class:selected
       onclick={() => {
         if (!disabled && !selected) onchange?.(opt.value)
       }}
@@ -93,74 +111,14 @@
 </div>
 
 <style>
-  .segmented {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    padding: 3px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    border: 1px solid var(--glass-border);
-    box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.25) inset;
-    max-width: 100%;
+  .seg--sm button {
+    height: 28px;
+    padding: 0 12px;
+    font-size: var(--t-caption);
   }
 
-  .segmented.disabled {
+  .is-disabled {
     opacity: 0.45;
     pointer-events: none;
-  }
-
-  .pill {
-    position: absolute;
-    top: 3px;
-    bottom: 3px;
-    left: 0;
-    border-radius: calc(var(--radius-sm) - 3px);
-    background: var(--glass-bg-strong);
-    border: 1px solid var(--glass-highlight);
-    box-shadow:
-      0 1px 0 0 rgb(255 255 255 / 0.22) inset,
-      0 4px 12px -4px rgb(0 0 0 / 0.35);
-    pointer-events: none;
-    transition:
-      transform var(--dur-med) var(--ease-spring),
-      width var(--dur-med) var(--ease-spring);
-  }
-
-  :root[data-theme="light"] .pill {
-    background: rgb(255 255 255 / 0.92);
-    box-shadow:
-      0 1px 0 0 #ffffff inset,
-      0 2px 8px -2px rgb(15 23 42 / 0.16);
-  }
-
-  .seg-btn {
-    position: relative;
-    z-index: 1;
-    border: none;
-    background: transparent;
-    color: var(--text-2);
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 550;
-    padding: 5px 12px;
-    border-radius: calc(var(--radius-sm) - 3px);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color var(--dur-fast) var(--ease-out);
-  }
-
-  .segmented.sm .seg-btn {
-    font-size: 12px;
-    padding: 4px 10px;
-  }
-
-  .seg-btn:hover:not(:disabled) {
-    color: var(--text);
-  }
-
-  .seg-btn.selected {
-    color: var(--text);
-    font-weight: 600;
   }
 </style>

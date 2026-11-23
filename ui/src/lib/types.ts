@@ -100,11 +100,21 @@ export interface OverlayStatus {
   activeGame: ActiveGame | null; warning?: string
 }
 
-export type ThemeMode = 'system' | 'dark' | 'light'
+export type SteezTheme =
+  | 'noir'
+  | 'harbor'
+  | 'porcelain'
+  | 'espresso'
+  | 'paper'
+  | 'evergreen'
+  | 'bubblegum'
+  | 'tropic'
+
+export type ThemeMode = SteezTheme | 'system' | 'dark' | 'light'
 export type OverlayPosition = 'left' | 'right' | 'center'
 export interface AppSettings {
   overlayHotkey: string; overlayPosition: OverlayPosition; overlayOpacity: number; overlayShowTelemetry: boolean
-  theme: ThemeMode; accentColor: string; reduceTransparency: boolean; reduceMotion: boolean
+  theme: ThemeMode; accentColor: string; reduceTransparency: boolean; reduceMotion: boolean; highContrast?: boolean
   telemetryIntervalMs: number; startMinimized: boolean; closeToTray: boolean; autostart: boolean
   temperatureUnit: 'c' | 'f'; applyGpuOnStart: boolean; checkDlssUpdates: boolean
 }

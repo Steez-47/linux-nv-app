@@ -1,11 +1,5 @@
 <script lang="ts">
-  import {
-    Gamepad2,
-    RefreshCw,
-    Search,
-    Sparkles,
-    Terminal,
-  } from '@lucide/svelte'
+  import { Check, Gamepad2, RefreshCw, Search, X } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import Skeleton from '../components/Skeleton.svelte'
   import { api, errorMessage, imageSrc } from '../lib/api'
@@ -28,7 +22,7 @@
     { key: 'dlss', label: 'DLSS' },
     { key: 'proton', label: 'Proton' },
     { key: 'native', label: 'Native' },
-    { key: 'profile', label: 'Has profile' },
+    { key: 'profile', label: 'Customized' },
   ]
 
   async function loadGames(refresh = false) {
@@ -68,14 +62,6 @@
     return (words[0][0] + words[1][0]).toUpperCase()
   }
 
-  function fallbackGradient(name: string): string {
-    let hash = 0
-    for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0
-    const h1 = Math.abs(hash) % 360
-    const h2 = (h1 + 48) % 360
-    return `linear-gradient(145deg, hsl(${h1} 45% 26%), hsl(${h2} 52% 14%))`
-  }
-
   function formatSize(bytes: number | null): string {
     if (!bytes) return ''
     const gb = bytes / 1e9
@@ -92,7 +78,7 @@
     return 'Unknown'
   }
 
-  function dlssBadge(g: Game): string | null {
+  function dlssVersion(g: Game): string | null {
     if (!g.dlss.hasDlss) return null
     const ver = g.dlss.ngxUpdaterSrVersion ?? g.dlss.srVersion
     return ver ? `DLSS ${ver.split('.').slice(0, 2).join('.')}` : 'DLSS'
@@ -111,38 +97,44 @@
   />
 {:else}
   <div class="games-page page-enter">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Games Library</h1>
-        <p class="page-subtitle">Per-game DLSS overrides, DLL library swaps, in-game settings, and Steam launch integration.</p>
+    <div class="lib-head">
+      <div class="lib-title">
+        <h1>Games</h1>
+        {#if !loading}
+          <span class="caption mono">{filtered.length} of {games.length}</span>
+        {/if}
       </div>
 
-      <button type="button" class="btn" disabled={refreshing} onclick={() => loadGames(true)}>
+      <button type="button" class="btn btn--glass btn--sm pressable" disabled={refreshing} onclick={() => loadGames(true)}>
         <RefreshCw size={14} class={refreshing ? 'spin' : ''} />
-        <span>{refreshing ? 'Scanning…' : 'Rescan library'}</span>
+        <span>{refreshing ? 'Scanning…' : 'Rescan'}</span>
       </button>
     </div>
 
-    <div class="controls-bar">
-      <div class="search-wrap">
-        <span class="search-icon"><Search size={15} /></span>
+    <div class="toolbar">
+      <div class="search" class:has-value={query.length > 0}>
+        <span class="i-search" aria-hidden="true"><Search size={16} /></span>
         <input
           type="search"
-          class="glass-input search-input"
-          placeholder="Search games or Steam AppID…"
+          placeholder="Filter games or AppID…"
+          aria-label="Search games"
           bind:value={query}
         />
+        <button type="button" class="clear" aria-label="Clear search" onclick={() => (query = '')}>
+          <X size={12} />
+        </button>
       </div>
 
-      <div class="filter-chips" role="group" aria-label="Filter games">
+      <div class="chips" role="group" aria-label="Filter games">
         {#each FILTERS as f (f.key)}
           <button
             type="button"
-            class="chip"
-            class:active={filter === f.key}
+            class="chip pressable"
+            aria-pressed={filter === f.key}
             onclick={() => (filter = f.key)}
           >
-            {f.label}
+            <span class="chip-check" aria-hidden="true"><span><Check size={14} strokeWidth={2.5} /></span></span>
+            <span>{f.label}</span>
           </button>
         {/each}
       </div>
@@ -151,77 +143,71 @@
     {#if loading}
       <div class="grid">
         {#each Array(6) as _}
-          <div class="card-skel glass-card">
-            <Skeleton width="100%" height="100%" radius="var(--radius-lg)" />
+          <div class="skel-item">
+            <div class="skel-art"><Skeleton width="100%" height="100%" radius="var(--r-lg)" /></div>
+            <Skeleton width="75%" height="14px" />
           </div>
         {/each}
       </div>
     {:else if filtered.length === 0}
-      <div class="empty glass-card">
-        <Gamepad2 size={28} />
-        <h3>No matching games</h3>
-        <p>Try clearing your search or selecting a different filter.</p>
-        {#if query || filter !== 'all'}
-          <button type="button" class="btn btn-sm" onclick={() => { query = ''; filter = 'all' }}>
-            Clear filters
-          </button>
-        {/if}
+      <div class="glass empty-sheet">
+        <div class="empty">
+          <div class="orb"><Gamepad2 size={26} /></div>
+          <h4>No matching games</h4>
+          <p>Try clearing your search or choosing another filter.</p>
+          {#if query || filter !== 'all'}
+            <button
+              type="button"
+              class="btn btn--glass btn--sm pressable"
+              onclick={() => {
+                query = ''
+                filter = 'all'
+              }}
+            >
+              Clear filters
+            </button>
+          {/if}
+        </div>
       </div>
     {:else}
       <div class="grid">
-        {#each filtered as game, idx (game.id)}
+        {#each filtered as game (game.id)}
           {@const showImg = Boolean(game.coverUrl) && !failedImages[game.id]}
-          {@const dlssText = dlssBadge(game)}
-          <button
-            type="button"
-            class="game-card glass-card stagger-item"
-            style="--i: {idx}"
-            onclick={() => app.openGame(game.id)}
-          >
-            <div class="cover-wrap">
+          {@const dlss = dlssVersion(game)}
+          <button type="button" class="g-item pressable" onclick={() => app.openGame(game.id)}>
+            <div class="g-art">
               {#if showImg}
                 <img
                   src={imageSrc(game.coverUrl)}
                   alt={game.name}
                   loading="lazy"
-                  onerror={() => { failedImages = { ...failedImages, [game.id]: true } }}
+                  onerror={() => {
+                    failedImages = { ...failedImages, [game.id]: true }
+                  }}
                 />
               {:else}
-                <div class="fallback-cover" style="background: {fallbackGradient(game.name)}">
-                  <span class="fallback-initials">{initials(game.name)}</span>
+                <div class="g-fallback">
+                  <span>{initials(game.name)}</span>
                 </div>
               {/if}
 
-              <div class="cover-scrim"></div>
+              {#if dlss}
+                <span class="g-dlss mono">{dlss}</span>
+              {/if}
+            </div>
 
-              <div class="top-badges">
-                <span class="pill-runtime">{runtimeLabel(game)}</span>
-                {#if dlssText}
-                  <span class="pill-dlss">
-                    <Sparkles size={10} />
-                    <span>{dlssText}</span>
-                  </span>
+            <div class="g-meta">
+              <div class="g-name">{game.name}</div>
+              <div class="g-sub mono">
+                <span>{runtimeLabel(game)}</span>
+                {#if game.sizeBytes}
+                  <span class="dot">·</span>
+                  <span>{formatSize(game.sizeBytes)}</span>
                 {/if}
-              </div>
-
-              <div class="card-footer">
-                <div class="game-title">{game.name}</div>
-                <div class="game-meta">
-                  {#if game.sizeBytes}
-                    <span class="mono">{formatSize(game.sizeBytes)}</span>
-                  {/if}
-                  <div class="meta-dots">
-                    {#if game.hasProfile}
-                      <span class="mini-tag" title="Has custom DLSS/launch profile">Profile</span>
-                    {/if}
-                    {#if game.launchWrapperInstalled}
-                      <span class="mini-tag mini-tag-wrap" title="nv-control-run wrapper installed">
-                        <Terminal size={9} />
-                        <span>Wrapped</span>
-                      </span>
-                    {/if}
-                  </div>
-                </div>
+                {#if game.launchWrapperInstalled || game.hasProfile}
+                  <span class="dot">·</span>
+                  <span class="g-flag">{game.launchWrapperInstalled ? 'Wrapped' : 'Profile'}</span>
+                {/if}
               </div>
             </div>
           </button>
@@ -233,282 +219,166 @@
 
 <style>
   .games-page {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    display: grid;
+    gap: var(--s-4);
   }
 
-  .controls-bar {
+  .lib-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+
+  .lib-title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+
+  .lib-title h1 {
+    font-size: var(--t-title-1);
+    color: var(--text-1);
+  }
+
+  .toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--s-3);
     flex-wrap: wrap;
   }
 
-  .search-wrap {
-    position: relative;
-    flex: 1;
-    min-width: 220px;
-    max-width: 340px;
+  .toolbar .search {
+    max-width: 320px;
   }
 
-  .search-icon {
-    position: absolute;
-    left: 11px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-3);
-    display: inline-flex;
-    pointer-events: none;
+  .toolbar .search input {
+    padding-right: 36px;
   }
 
-  .search-input {
-    width: 100%;
-    padding-left: 34px;
+  .toolbar .search .clear {
+    right: 10px;
   }
 
-  .filter-chips {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .chip {
-    height: 30px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--glass-border);
-    background: var(--surface-pill);
-    color: var(--text-2);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 560;
-    cursor: pointer;
-    transition:
-      background var(--dur-fast),
-      border-color var(--dur-fast),
-      color var(--dur-fast),
-      transform var(--dur-fast) var(--ease-spring);
-  }
-
-  .chip:hover {
-    background: var(--glass-bg-hover);
-    color: var(--text);
-  }
-
-  .chip:active {
-    transform: scale(0.96);
-  }
-
-  .chip.active {
-    background: rgb(var(--accent-rgb) / 0.18);
-    border-color: rgb(var(--accent-rgb) / 0.45);
-    color: var(--text);
+  .toolbar .search .i-search {
+    display: inline-grid;
+    place-items: center;
   }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: var(--s-5) var(--s-4);
   }
 
-  .card-skel {
-    aspect-ratio: 2 / 3;
-    overflow: hidden;
+  .skel-item {
+    display: grid;
+    gap: var(--s-2);
   }
 
-  .game-card {
-    padding: 0;
-    overflow: hidden;
+  .skel-art {
     aspect-ratio: 2 / 3;
-    cursor: pointer;
+  }
+
+  .g-item {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
     text-align: left;
-    contain: layout paint;
-    transition:
-      transform var(--dur-med) var(--ease-spring),
-      border-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-med) var(--ease-out);
+    color: inherit;
   }
 
-  .game-card:hover {
-    transform: translateY(-4px) scale(1.012);
-    border-color: var(--glass-highlight);
-    box-shadow:
-      0 1px 0 0 rgb(255 255 255 / 0.25) inset,
-      0 24px 44px -18px rgb(0 0 0 / 0.72);
-  }
-
-  .game-card:active {
-    transform: scale(0.985);
-  }
-
-  .cover-wrap {
+  .g-art {
     position: relative;
-    width: 100%;
-    height: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--r-lg);
     overflow: hidden;
+    background: var(--fill);
+    box-shadow: var(--shadow-1), inset 0 0 0 var(--stroke-w) var(--hairline);
+    transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
   }
 
-  .cover-wrap img {
+  .g-item:hover .g-art {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-3), inset 0 0 0 var(--stroke-w) var(--glass-rim);
+  }
+
+  .g-art img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform var(--dur-slow) var(--ease-out);
   }
 
-  .game-card:hover .cover-wrap img {
-    transform: scale(1.04);
-  }
-
-  .fallback-cover {
+  .g-fallback {
     width: 100%;
     height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(circle at 20% 20%, var(--wp-1), transparent 55%),
+      radial-gradient(circle at 80% 80%, var(--wp-2), transparent 55%),
+      var(--glass);
   }
 
-  .fallback-initials {
-    font-size: 40px;
-    font-weight: 760;
-    letter-spacing: -0.04em;
-    color: rgb(255 255 255 / 0.84);
-    text-shadow: 0 6px 22px rgb(0 0 0 / 0.45);
+  .g-fallback span {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: var(--display-weight);
+    color: var(--text-1);
+    opacity: 0.78;
   }
 
-  .cover-scrim {
+  .g-dlss {
     position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      180deg,
-      rgb(6 10 16 / 0.48) 0%,
-      transparent 34%,
-      rgb(6 10 16 / 0.16) 56%,
-      rgb(6 10 16 / 0.92) 100%
-    );
-    pointer-events: none;
-  }
-
-  .top-badges {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    right: 10px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .pill-runtime,
-  .pill-dlss {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    top: 8px;
+    right: 8px;
     padding: 3px 8px;
-    border-radius: 999px;
+    border-radius: var(--r-full);
     font-size: 10.5px;
     font-weight: 600;
+    background: var(--glass-thick);
+    color: var(--text-1);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--glass-rim), var(--shadow-1);
   }
 
-  .pill-runtime {
-    background: rgb(10 14 22 / 0.78);
-    border: 1px solid rgb(255 255 255 / 0.18);
-    color: rgb(255 255 255 / 0.92);
+  .g-meta {
+    display: grid;
+    gap: 2px;
+    padding: 0 2px;
   }
 
-  .pill-dlss {
-    background: rgb(var(--accent-rgb) / 0.86);
-    border: 1px solid rgb(255 255 255 / 0.35);
-    color: var(--accent-contrast);
-  }
-
-  .card-footer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 12px 12px 11px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .game-title {
-    font-size: 13.5px;
-    font-weight: 640;
-    color: #ffffff;
-    line-height: 1.25;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
-  }
-
-  .game-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 11px;
-    color: rgb(255 255 255 / 0.72);
-  }
-
-  .meta-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .mini-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 10px;
+  .g-name {
+    font-size: var(--t-callout);
     font-weight: 600;
-    background: rgb(255 255 255 / 0.16);
-    color: #ffffff;
+    color: var(--text-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .mini-tag-wrap {
-    background: rgb(var(--accent-rgb) / 0.3);
-  }
-
-  .empty {
-    padding: 44px 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
+  .g-sub {
+    font-size: 11px;
     color: var(--text-2);
-    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .empty h3 {
-    color: var(--text);
-    font-size: 15px;
+  .g-sub .dot {
+    color: var(--text-3);
   }
 
-  .empty p {
-    font-size: 12.5px;
-    margin-bottom: 6px;
+  .g-flag {
+    color: var(--accent-text);
   }
 
-  :global(.spin) {
-    animation: spin 1s linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
+  .empty-sheet {
+    padding: var(--s-8) var(--s-5);
+    border-radius: var(--r-xl);
   }
 </style>

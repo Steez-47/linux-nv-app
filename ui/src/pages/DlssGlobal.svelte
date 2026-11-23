@@ -1,15 +1,5 @@
 <script lang="ts">
-  import {
-    AlertTriangle,
-    ChevronDown,
-    ChevronRight,
-    Cpu,
-    RotateCcw,
-    Sparkles,
-    Terminal,
-    Wand2,
-    Zap,
-  } from '@lucide/svelte'
+  import { AlertTriangle, ChevronDown, RotateCcw, Terminal, Wand2 } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import ControlRenderer from '../components/ControlRenderer.svelte'
   import Skeleton from '../components/Skeleton.svelte'
@@ -84,7 +74,7 @@
       ])
       controls = fresh
       preview = freshPreview
-      toasts.success('Applied Recommended DLSS Transformer profile')
+      toasts.success('Applied recommended DLSS profile')
     } catch (e) {
       toasts.error(errorMessage(e))
     } finally {
@@ -106,58 +96,39 @@
 <div class="dlss-page page-enter">
   <div class="page-header">
     <div>
-      <h1 class="page-title">DLSS Global Profile</h1>
-      <p class="page-subtitle">Default driver overrides inherited by every wrapped Proton game unless customized per title.</p>
+      <h1 class="page-title">DLSS Global</h1>
+      <p class="page-subtitle">Default driver overrides inherited by wrapped Proton games unless customized per title.</p>
     </div>
 
-    <div class="header-actions">
-      <button type="button" class="btn" onclick={resetDefaults}>
+    <div class="row">
+      <button type="button" class="btn btn--glass btn--sm pressable" onclick={resetDefaults}>
         <RotateCcw size={14} />
-        <span>Reset defaults</span>
+        <span>Reset</span>
       </button>
-      <button type="button" class="btn btn-primary" disabled={applyingRecommended} onclick={applyRecommended}>
+      <button
+        type="button"
+        class="btn btn--filled btn--sm pressable"
+        disabled={applyingRecommended}
+        onclick={applyRecommended}
+      >
         <Wand2 size={14} />
-        <span>{applyingRecommended ? 'Applying…' : 'Apply Recommended'}</span>
+        <span>{applyingRecommended ? 'Applying…' : 'Apply recommended'}</span>
       </button>
     </div>
   </div>
 
-  <!-- Preset Explainer Cards -->
-  <section class="explainer-grid">
-    <div class="exp-card glass-card stagger-item" style="--i: 0">
-      <div class="exp-head">
-        <span class="exp-icon accent"><Sparkles size={15} /></span>
-        <h3>Latest / Recommended</h3>
-      </div>
-      <p>Automatically selects NVIDIA's newest Transformer model (DLSS 4.5+). Best overall image stability and edge clarity.</p>
-    </div>
-
-    <div class="exp-card glass-card stagger-item" style="--i: 1">
-      <div class="exp-head">
-        <span class="exp-icon info"><Cpu size={15} /></span>
-        <h3>Transformer (K · L · M)</h3>
-      </div>
-      <p>Next-generation attention architecture. Preset <strong>K</strong> (2nd gen) sharply reduces ghosting; <strong>L / M</strong> tune motion clarity.</p>
-    </div>
-
-    <div class="exp-card glass-card stagger-item" style="--i: 2">
-      <div class="exp-head">
-        <span class="exp-icon muted"><Zap size={15} /></span>
-        <h3>CNN Presets (E · C)</h3>
-      </div>
-      <p>Classic convolutional models with slightly lower compute overhead. <strong>E</strong> balances stability; <strong>C</strong> favors fast-paced motion.</p>
-    </div>
-  </section>
-
   {#if smoothMotionWarning}
-    <div class="alert-banner warning">
-      <AlertTriangle size={15} />
-      <span>Smooth Motion and DLSS Frame Generation are both enabled globally — avoid combining them on the same title.</span>
+    <div class="banner tone-warn">
+      <AlertTriangle size={18} />
+      <div>
+        <strong>Frame-generation conflict</strong>
+        <p>Smooth Motion and DLSS Frame Generation are both enabled globally — avoid combining them on the same title.</p>
+      </div>
     </div>
   {/if}
 
   {#if loading}
-    <div class="glass-card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+    <div class="glass skel-panel">
       <Skeleton height="36px" />
       <Skeleton height="36px" />
       <Skeleton height="36px" />
@@ -167,27 +138,24 @@
   {/if}
 
   {#if preview}
-    <section class="glass-card env-drawer">
-      <button type="button" class="drawer-btn" onclick={() => (showEnvPreview = !showEnvPreview)}>
-        <div class="drawer-left">
-          {#if showEnvPreview}
-            <ChevronDown size={15} />
-          {:else}
-            <ChevronRight size={15} />
-          {/if}
-          <Terminal size={15} />
-          <span>Effective global environment</span>
-          <span class="badge mono">{preview.env.length} vars</span>
-        </div>
-        <div class="drawer-right">
-          {#each preview.wrappers as w}
-            <span class="badge badge-accent mono">{w}</span>
-          {/each}
-        </div>
+    <section class="glass env-acc">
+      <button
+        type="button"
+        class="acc-head"
+        aria-expanded={showEnvPreview}
+        onclick={() => (showEnvPreview = !showEnvPreview)}
+      >
+        <Terminal size={15} />
+        <span>Effective global environment</span>
+        <span class="badge mono">{preview.env.length} vars</span>
+        {#each preview.wrappers as w}
+          <span class="badge tone-info mono">{w}</span>
+        {/each}
+        <span class="env-chev" aria-hidden="true"><ChevronDown size={15} /></span>
       </button>
 
       {#if showEnvPreview}
-        <div class="drawer-body">
+        <div class="env-body">
           {#each preview.env as item (item.key)}
             <div class="env-line mono">
               <span class="k selectable">{item.key}</span>
@@ -203,131 +171,50 @@
 
 <style>
   .dlss-page {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .explainer-grid {
+    max-width: 820px;
+    margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--s-4);
   }
 
-  .exp-card {
-    padding: 15px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  .skel-panel {
+    padding: var(--s-5);
+    display: grid;
+    gap: var(--s-3);
+    border-radius: var(--r-xl);
   }
 
-  .exp-head {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-  }
-
-  .exp-head h3 {
-    font-size: 13.5px;
-    font-weight: 630;
-    color: var(--text);
-  }
-
-  .exp-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .exp-icon.accent {
-    background: rgb(var(--accent-rgb) / 0.16);
-    color: var(--accent);
-  }
-
-  .exp-icon.info {
-    background: rgb(96 165 250 / 0.16);
-    color: var(--info);
-  }
-
-  .exp-icon.muted {
-    background: var(--surface-pill);
-    color: var(--text-2);
-  }
-
-  .exp-card p {
-    font-size: 12px;
-    color: var(--text-2);
-    line-height: 1.48;
-  }
-
-  .exp-card strong {
-    color: var(--text);
-  }
-
-  .alert-banner {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px 15px;
-    border-radius: var(--radius-md);
-    font-size: 12.5px;
-    background: rgb(255 184 77 / 0.13);
-    border: 1px solid rgb(255 184 77 / 0.34);
-    color: var(--text);
-  }
-
-  .env-drawer {
+  .env-acc {
+    border-radius: var(--r-lg);
     overflow: hidden;
   }
 
-  .drawer-btn {
-    width: 100%;
-    padding: 13px 18px;
-    border: none;
-    background: transparent;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
+  .env-acc .acc-head {
+    gap: var(--s-2);
   }
 
-  .drawer-btn:hover {
-    background: var(--surface-subtle);
+  .env-chev {
+    margin-left: auto;
+    display: inline-grid;
+    place-items: center;
+    color: var(--text-2);
+    transition: transform var(--dur-2) var(--spring);
   }
 
-  .drawer-left,
-  .drawer-right {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+  .env-acc .acc-head[aria-expanded='true'] .env-chev {
+    transform: rotate(180deg);
   }
 
-  .drawer-body {
-    border-top: 1px solid var(--divider);
-    padding: 12px 18px;
-    display: flex;
-    flex-direction: column;
+  .env-body {
+    border-top: var(--stroke-w) solid var(--hairline);
+    padding: var(--s-3) var(--s-4);
+    display: grid;
     gap: 6px;
-    background: var(--surface-subtle);
+    background: var(--fill);
   }
 
   .env-line {
-    font-size: 11.5px;
+    font-size: var(--t-caption);
     display: flex;
     flex-wrap: wrap;
     gap: 2px;
@@ -342,13 +229,7 @@
   }
 
   .env-line .v {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
-  }
-
-  @media (max-width: 860px) {
-    .explainer-grid {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

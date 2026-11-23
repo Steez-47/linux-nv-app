@@ -4,11 +4,9 @@
     ArrowLeft,
     Check,
     ChevronDown,
-    ChevronRight,
     Copy,
     Download,
     FileCode2,
-    FolderOpen,
     Package,
     RefreshCw,
     RotateCcw,
@@ -19,7 +17,6 @@
   } from '@lucide/svelte'
   import { onDestroy, onMount } from 'svelte'
   import ControlRenderer from '../components/ControlRenderer.svelte'
-  import GlassSegmented from '../components/GlassSegmented.svelte'
   import GlassSelect from '../components/GlassSelect.svelte'
   import Skeleton from '../components/Skeleton.svelte'
   import { api, errorMessage, events, imageSrc } from '../lib/api'
@@ -49,30 +46,29 @@
 
   let { gameId, onback, onupdated }: Props = $props()
 
-  const TABS = [
-    { value: 'overrides' as TabId, label: 'DLSS & Overrides' },
-    { value: 'libraries' as TabId, label: 'DLSS Libraries' },
-    { value: 'settings' as TabId, label: 'Game Settings' },
-    { value: 'launch' as TabId, label: 'Launch' },
+  const TABS: { value: TabId; label: string }[] = [
+    { value: 'overrides', label: 'DLSS & Overrides' },
+    { value: 'libraries', label: 'DLSS Libraries' },
+    { value: 'settings', label: 'Game Settings' },
+    { value: 'launch', label: 'Launch' },
   ]
 
   let tab = $state<TabId>('overrides')
+  let tabEls = $state<(HTMLButtonElement | null)[]>([])
+  let inkLeft = $state(0)
+  let inkWidth = $state(0)
+
   let game = $state<Game | null>(null)
   let loading = $state(true)
-  let heroFailed = $state(false)
   let coverFailed = $state(false)
 
-  // Overrides tab
   let profileControls = $state<Control[]>([])
-
-  // Libraries tab
   let dlssLibs = $state<DlssLibrary[]>([])
   let releasesByKind = $state<Record<DlssKind, DlssRelease[]>>({ sr: [], fg: [], rr: [] })
   let selectedVersion = $state<Record<DlssKind, string>>({ sr: '', fg: '', rr: '' })
   let downloadState = $state<DownloadProgress | null>(null)
   let busyLibKind = $state<DlssKind | null>(null)
 
-  // Game settings tab
   let curatedControls = $state<Control[]>([])
   let presets = $state<string[]>([])
   let configFiles = $state<ConfigFile[]>([])
@@ -84,7 +80,6 @@
   let loadingEntries = $state(false)
   let savingConfig = $state(false)
 
-  // Launch tab
   let launchPreview = $state<LaunchPreview | null>(null)
   let launcherStatus = $state<LauncherStatus | null>(null)
   let copiedLaunch = $state(false)
@@ -92,11 +87,24 @@
 
   let unlistenDlss: (() => void) | null = null
 
+  const activeTabIdx = $derived(Math.max(0, TABS.findIndex((t) => t.value === tab)))
   const platform = $derived<'windows' | 'linux'>(game?.runtime.type === 'native' ? 'linux' : 'windows')
   const smoothMotionWarning = $derived(
     Boolean(profileControls.find((c) => c.id === 'nv.smoothMotion')?.value) &&
       Boolean(profileControls.find((c) => c.id === 'dlss.fg.override')?.value),
   )
+
+  $effect(() => {
+    void activeTabIdx
+    void loading
+    requestAnimationFrame(() => {
+      const btn = tabEls[activeTabIdx]
+      if (btn) {
+        inkLeft = btn.offsetLeft
+        inkWidth = btn.offsetWidth
+      }
+    })
+  })
 
   async function loadAll() {
     loading = true
@@ -120,7 +128,6 @@
       launchPreview = preview
       launcherStatus = lStatus
 
-      // Fetch available releases for each detected DLL kind
       const plat: 'windows' | 'linux' = g.runtime.type === 'native' ? 'linux' : 'windows'
       const kinds = [...new Set(libs.map((l) => l.kind))]
       await Promise.all(
@@ -252,9 +259,7 @@
     curatedControls = curatedControls.map((c) => (c.id === control.id ? { ...c, value } : c))
     try {
       const updated = await api.gameSetSetting(gameId, control.id, value)
-      if (updated) {
-        curatedControls = curatedControls.map((c) => (c.id === control.id ? updated : c))
-      }
+      if (updated) curatedControls = curatedControls.map((c) => (c.id === control.id ? updated : c))
       toasts.success(`Saved ${control.label}`)
     } catch (e) {
       curatedControls = prev
@@ -376,99 +381,96 @@
 
 <div class="detail-page page-enter">
   <div class="top-nav">
-    <button type="button" class="btn btn-ghost btn-sm" onclick={onback}>
-      <ArrowLeft size={14} />
-      <span>Back to Library</span>
+    <button type="button" class="btn btn--plain btn--sm pressable" onclick={onback}>
+      <ArrowLeft size={15} />
+      <span>Games</span>
     </button>
   </div>
 
   {#if loading || !game}
-    <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+    <div class="glass skel-panel">
       <Skeleton width="260px" height="24px" />
       <Skeleton width="100%" height="90px" />
     </div>
   {:else}
-    <!-- Game Banner -->
-    <section class="banner glass-card-strong">
-      {#if game.heroUrl && !heroFailed}
-        <img
-          class="banner-bg"
-          src={imageSrc(game.heroUrl)}
-          alt=""
-          onerror={() => (heroFailed = true)}
-        />
-      {/if}
-      <div class="banner-scrim"></div>
-
-      <div class="banner-content">
-        <div class="thumb">
-          {#if game.coverUrl && !coverFailed}
-            <img src={imageSrc(game.coverUrl)} alt={game.name} onerror={() => (coverFailed = true)} />
-          {:else}
-            <div class="thumb-fallback">{game.name.slice(0, 2).toUpperCase()}</div>
-          {/if}
-        </div>
-
-        <div class="banner-meta">
-          <div class="banner-badges">
-            <span class="badge">
-              {game.runtime.type === 'native' ? 'Native Linux' : game.runtime.type === 'proton' ? (game.runtime.version ?? 'Proton') : 'Wine'}
-            </span>
-            {#if game.appId}
-              <span class="badge mono">AppID {game.appId}</span>
-            {/if}
-            {#if game.launchWrapperInstalled}
-              <span class="badge badge-accent">
-                <Terminal size={10} />
-                <span>Wrapper Active</span>
-              </span>
-            {/if}
-            {#if game.dlss.ngxUpdaterSrVersion}
-              <span class="badge badge-info">NGX {game.dlss.ngxUpdaterSrVersion}</span>
-            {/if}
-          </div>
-
-          <h1 class="game-heading">{game.name}</h1>
-
-          <div class="path-line mono" title={game.installDir}>
-            <FolderOpen size={12} />
-            <span>{game.installDir}</span>
-          </div>
-        </div>
+    <!-- Calm Game Header -->
+    <header class="game-head">
+      <div class="thumb">
+        {#if game.coverUrl && !coverFailed}
+          <img src={imageSrc(game.coverUrl)} alt={game.name} onerror={() => (coverFailed = true)} />
+        {:else}
+          <div class="thumb-fallback">{game.name.slice(0, 2).toUpperCase()}</div>
+        {/if}
       </div>
-    </section>
 
-    <!-- Tab Strip -->
-    <div class="tab-bar">
-      <GlassSegmented options={TABS} value={tab} onchange={(v) => (tab = v)} ariaLabel="Game detail sections" />
+      <div class="head-meta">
+        <h1>{game.name}</h1>
+        <p class="caption mono head-specs">
+          <span>
+            {game.runtime.type === 'native'
+              ? 'Native Linux'
+              : game.runtime.type === 'proton'
+                ? (game.runtime.version ?? 'Proton')
+                : 'Wine'}
+          </span>
+          {#if game.appId}<span class="dot">·</span><span>AppID {game.appId}</span>{/if}
+          {#if game.launchWrapperInstalled}<span class="dot">·</span><span class="accent-txt">Wrapper active</span>{/if}
+          {#if game.dlss.ngxUpdaterSrVersion}<span class="dot">·</span><span>NGX {game.dlss.ngxUpdaterSrVersion}</span>{/if}
+        </p>
+        <p class="caption mono path-line" title={game.installDir}>{game.installDir}</p>
+      </div>
+    </header>
+
+    <!-- STZ 4.3.01 · Underline tabs with sliding ink -->
+    <div class="tabs">
+      <div class="tablist" role="tablist" aria-label="Game sections">
+        {#each TABS as t, idx (t.value)}
+          <button
+            bind:this={tabEls[idx]}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.value}
+            onclick={() => (tab = t.value)}
+          >
+            {t.label}
+          </button>
+        {/each}
+        <span
+          class="tab-ink"
+          style="width: {inkWidth}px; transform: translateX({inkLeft}px)"
+          aria-hidden="true"
+        ></span>
+      </div>
     </div>
 
     <!-- TAB 1: DLSS & Overrides -->
     {#if tab === 'overrides'}
       <div class="tab-panel page-enter">
-        <div class="info-banner glass-card">
-          <div class="info-banner-text">
-            <Sparkles size={15} />
-            <span>
-              {#if overrideCount > 0}
-                <strong>{overrideCount} per-game override{overrideCount > 1 ? 's' : ''}</strong> active. Unmodified controls inherit from your Global DLSS Profile.
-              {:else}
-                All controls are currently <strong>inherited from Global</strong>. Edit any setting below to override it for this game.
-              {/if}
-            </span>
+        <div class="banner tone-info ov-banner">
+          <Sparkles size={16} />
+          <div class="ov-banner-text">
+            <strong>{overrideCount > 0 ? `${overrideCount} per-game override${overrideCount > 1 ? 's' : ''} active` : 'Inheriting Global defaults'}</strong>
+            <p>
+              {overrideCount > 0
+                ? 'Unmodified controls continue to inherit from your Global DLSS Profile.'
+                : 'Edit any control below to override it specifically for this title.'}
+            </p>
           </div>
           {#if overrideCount > 0}
-            <button type="button" class="btn btn-sm" onclick={handleResetProfile}>
-              <RotateCcw size={12} />
-              <span>Reset all to Global</span>
+            <button type="button" class="btn btn--glass btn--sm pressable" onclick={handleResetProfile}>
+              <RotateCcw size={13} />
+              <span>Reset all</span>
             </button>
           {/if}
         </div>
 
         {#if smoothMotionWarning}
-          <div class="alert-banner warning">
-            <AlertTriangle size={15} />
-            <span>Smooth Motion and DLSS Frame Generation are both enabled — NVIDIA recommends disabling one to avoid frame-pacing conflicts.</span>
+          <div class="banner tone-warn">
+            <AlertTriangle size={16} />
+            <div>
+              <strong>Frame-generation conflict</strong>
+              <p>Smooth Motion and DLSS Frame Generation are both enabled — disable one to avoid frame-pacing issues.</p>
+            </div>
           </div>
         {/if}
 
@@ -484,38 +486,39 @@
     {:else if tab === 'libraries'}
       <div class="tab-panel page-enter">
         {#if game.dlss.ngxUpdaterSrVersion}
-          <div class="info-banner glass-card">
-            <div class="info-banner-text">
-              <Sparkles size={15} />
-              <span>
-                NGX Auto-Updater active in Proton prefix — driver-managed DLSS SR version <strong class="mono">{game.dlss.ngxUpdaterSrVersion}</strong>.
-              </span>
+          <div class="banner tone-info ov-banner">
+            <Sparkles size={16} />
+            <div class="ov-banner-text">
+              <strong>NGX Auto-Updater active</strong>
+              <p>Proton prefix is using driver-managed DLSS SR <span class="mono">{game.dlss.ngxUpdaterSrVersion}</span>.</p>
             </div>
-            <span class="badge badge-accent">PROTON_ENABLE_NGX_UPDATER</span>
+            <span class="badge mono">PROTON_ENABLE_NGX_UPDATER</span>
           </div>
         {/if}
 
         {#if downloadState}
-          {@const pct = downloadState.total ? Math.round((downloadState.downloaded / downloadState.total) * 100) : 0}
-          <div class="download-card glass-card">
-            <div class="dl-head">
-              <span class="dl-title">
-                <Download size={14} />
-                <span>Downloading DLSS {downloadState.kind.toUpperCase()} v{downloadState.version}…</span>
-              </span>
-              <span class="mono">{pct}%</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width: {pct}%"></div>
+          {@const frac = downloadState.total ? downloadState.downloaded / downloadState.total : 0}
+          <div class="glass dl-panel">
+            <div class="progress-row">
+              <div class="row">
+                <span class="dl-title">
+                  <Download size={14} />
+                  <span>Downloading DLSS {downloadState.kind.toUpperCase()} v{downloadState.version}…</span>
+                </span>
+                <span class="mono">{Math.round(frac * 100)}%</span>
+              </div>
+              <div class="progress"><span style="--p: {frac}"></span></div>
             </div>
           </div>
         {/if}
 
         {#if dlssLibs.length === 0}
-          <div class="empty-tab glass-card">
-            <Package size={26} />
-            <h3>No DLSS libraries detected</h3>
-            <p>No <code>nvngx_dlss*.dll</code> or <code>libnvidia-ngx-dlss.so</code> files were found inside this game's installation folder.</p>
+          <div class="glass empty-panel">
+            <div class="empty">
+              <div class="orb"><Package size={24} /></div>
+              <h4>No DLSS libraries detected</h4>
+              <p>No <code>nvngx_dlss*.dll</code> or <code>libnvidia-ngx-dlss.so</code> files were found inside this game's installation folder.</p>
+            </div>
           </div>
         {:else}
           <div class="libs-list">
@@ -524,33 +527,32 @@
               {@const picked = selectedVersion[lib.kind] ?? ''}
               {@const pickedRel = rels.find((r) => r.version === picked)}
               {@const isBusy = busyLibKind === lib.kind}
-              <div class="lib-card glass-card">
+              <section class="glass lib-panel">
                 <div class="lib-top">
                   <div>
                     <div class="lib-title-row">
                       <h3>{dlssKindTitle(lib.kind)}</h3>
-                      <span class="badge badge-accent mono">{lib.version ?? 'Unknown'}</span>
+                      <span class="badge tone-info mono">{lib.version ?? 'Unknown'}</span>
                       {#if lib.hasBackup}
-                        <span class="badge badge-info mono">Backup {lib.backupVersion ?? 'saved'}</span>
+                        <span class="badge mono">Backup {lib.backupVersion ?? 'saved'}</span>
                       {/if}
                     </div>
-                    <p class="lib-path mono">{lib.fileName} · {lib.path}</p>
+                    <p class="caption mono lib-path">{lib.fileName} · {lib.path}</p>
                   </div>
 
                   <button
                     type="button"
-                    class="btn btn-ghost btn-sm"
-                    title="Refresh available DLSS releases"
+                    class="btn btn--plain btn--sm pressable"
                     onclick={() => handleRefreshReleases(lib.kind)}
                   >
-                    <RefreshCw size={13} />
+                    <RefreshCw size={14} />
                     <span>Refresh</span>
                   </button>
                 </div>
 
                 <div class="lib-actions">
                   <div class="picker-col">
-                    <span class="picker-label">Target release ({platform})</span>
+                    <span class="label">Target release ({platform})</span>
                     <GlassSelect
                       options={rels.map((r) => ({
                         value: r.version,
@@ -564,21 +566,21 @@
                     />
                   </div>
 
-                  <div class="lib-btns">
+                  <div class="row">
                     <button
                       type="button"
-                      class="btn btn-primary"
+                      class="btn btn--filled btn--sm pressable"
                       disabled={isBusy || !picked || picked === lib.version}
                       onclick={() => handleSwapDll(lib)}
                     >
                       <Download size={14} />
-                      <span>{pickedRel?.cached ? 'Swap DLL' : 'Download & Swap'}</span>
+                      <span>{pickedRel?.cached ? 'Swap DLL' : 'Download & swap'}</span>
                     </button>
 
                     {#if lib.hasBackup}
                       <button
                         type="button"
-                        class="btn"
+                        class="btn btn--glass btn--sm pressable"
                         disabled={isBusy}
                         onclick={() => handleRestoreDll(lib)}
                       >
@@ -588,7 +590,7 @@
                     {/if}
                   </div>
                 </div>
-              </div>
+              </section>
             {/each}
           </div>
         {/if}
@@ -598,11 +600,11 @@
     {:else if tab === 'settings'}
       <div class="tab-panel page-enter">
         {#if presets.length > 0}
-          <div class="preset-bar glass-card">
-            <span class="preset-label">Quality Presets</span>
-            <div class="preset-btns">
+          <div class="preset-bar">
+            <span class="caption">Quality presets</span>
+            <div class="row">
               {#each presets as p}
-                <button type="button" class="btn btn-sm" onclick={() => handleApplyPreset(p)}>
+                <button type="button" class="btn btn--glass btn--sm pressable" onclick={() => handleApplyPreset(p)}>
                   {p.charAt(0).toUpperCase() + p.slice(1)}
                 </button>
               {/each}
@@ -613,121 +615,122 @@
         {#if curatedControls.length > 0}
           <ControlRenderer controls={curatedControls} onchange={handleCuratedChange} />
         {:else}
-          <div class="info-banner glass-card">
-            <div class="info-banner-text">
-              <FileCode2 size={15} />
-              <span>No curated settings profile for this title yet. You can inspect and edit raw config files below.</span>
+          <div class="banner tone-info">
+            <FileCode2 size={16} />
+            <div>
+              <strong>No curated profile yet</strong>
+              <p>Inspect and edit discovered configuration files directly below.</p>
             </div>
           </div>
         {/if}
 
-        <!-- Advanced: All Config Files -->
-        <section class="configs-section glass-card">
+        <section class="glass configs-panel">
           <button
             type="button"
-            class="configs-toggle"
+            class="acc-head"
+            aria-expanded={showAllConfigs}
             onclick={() => (showAllConfigs = !showAllConfigs)}
           >
-            <div class="configs-toggle-left">
-              {#if showAllConfigs}
-                <ChevronDown size={15} />
-              {:else}
-                <ChevronRight size={15} />
-              {/if}
-              <FileCode2 size={15} />
-              <span>All config files</span>
-              <span class="badge mono">{configFiles.length}</span>
-            </div>
-            <span class="badge">Advanced</span>
+            <FileCode2 size={15} />
+            <span>All config files</span>
+            <span class="badge mono">{configFiles.length}</span>
+            <span class="acc-chev" aria-hidden="true"><ChevronDown size={15} /></span>
           </button>
 
           {#if showAllConfigs}
             <div class="configs-body">
               {#if configFiles.length === 0}
-                <p class="muted-note">No config files discovered for this game.</p>
+                <p class="caption">No config files discovered for this game.</p>
               {:else}
-                {#each configFiles as file (file.id)}
-                  {@const isOpen = activeFileId === file.id}
-                  <div class="file-item" class:open={isOpen}>
-                    <button
-                      type="button"
-                      class="file-row"
-                      onclick={() => openConfigFile(file.id)}
-                    >
-                      <div class="file-meta">
+                <div class="list">
+                  {#each configFiles as file (file.id)}
+                    {@const isOpen = activeFileId === file.id}
+                    <div class="file-entry">
+                      <button type="button" class="list-row file-btn" onclick={() => openConfigFile(file.id)}>
                         <span class="badge mono">{file.format.toUpperCase()}</span>
-                        <span class="file-path mono">{file.displayPath}</span>
+                        <span class="lbl mono file-path">{file.displayPath}</span>
                         {#if file.hasBackup}
-                          <span class="badge badge-info">Backup</span>
+                          <span class="badge tone-info">Backup</span>
                         {/if}
-                      </div>
-                      <span class="file-size mono">{(file.sizeBytes / 1024).toFixed(1)} KB</span>
-                    </button>
+                        <span class="val mono">{(file.sizeBytes / 1024).toFixed(1)} KB</span>
+                      </button>
 
-                    {#if isOpen}
-                      <div class="editor-panel">
-                        <div class="editor-toolbar">
-                          <input
-                            type="search"
-                            class="glass-input editor-search"
-                            placeholder="Filter keys or sections…"
-                            bind:value={configFilter}
-                          />
-                          <div class="editor-actions">
-                            {#if file.hasBackup}
+                      {#if isOpen}
+                        <div class="editor-panel">
+                          <div class="editor-toolbar">
+                            <input
+                              type="search"
+                              class="input input--plain editor-search"
+                              placeholder="Filter keys or sections…"
+                              bind:value={configFilter}
+                            />
+                            <div class="row">
+                              {#if file.hasBackup}
+                                <button
+                                  type="button"
+                                  class="btn btn--glass btn--sm pressable"
+                                  onclick={() => handleRestoreConfig(file.id)}
+                                >
+                                  <RotateCcw size={13} />
+                                  <span>Restore backup</span>
+                                </button>
+                              {/if}
                               <button
                                 type="button"
-                                class="btn btn-sm"
-                                onclick={() => handleRestoreConfig(file.id)}
+                                class="btn btn--filled btn--sm pressable"
+                                disabled={dirtyEdits.length === 0 || savingConfig}
+                                onclick={handleSaveConfig}
                               >
-                                <RotateCcw size={12} />
-                                <span>Restore backup</span>
+                                <Save size={13} />
+                                <span>Save{dirtyEdits.length > 0 ? ` (${dirtyEdits.length})` : ''}</span>
                               </button>
-                            {/if}
-                            <button
-                              type="button"
-                              class="btn btn-primary btn-sm"
-                              disabled={dirtyEdits.length === 0 || savingConfig}
-                              onclick={handleSaveConfig}
-                            >
-                              <Save size={12} />
-                              <span>Save{dirtyEdits.length > 0 ? ` (${dirtyEdits.length})` : ''}</span>
-                            </button>
-                          </div>
-                        </div>
-
-                        {#if loadingEntries}
-                          <div style="padding: 12px"><Skeleton height="80px" /></div>
-                        {:else}
-                          <div class="kv-table">
-                            <div class="kv-head">
-                              <span>Section</span>
-                              <span>Key</span>
-                              <span>Value</span>
                             </div>
-                            {#each filteredConfigEntries as entry (entryKey(entry))}
-                              {@const k = entryKey(entry)}
-                              {@const val = k in configDrafts ? configDrafts[k] : entry.value}
-                              {@const isDirty = k in configDrafts && configDrafts[k] !== entry.value}
-                              <div class="kv-row" class:dirty={isDirty}>
-                                <span class="kv-section mono">[{entry.section}]</span>
-                                <span class="kv-key mono">{entry.key}</span>
-                                <input
-                                  type="text"
-                                  class="glass-input kv-input mono"
-                                  value={val}
-                                  oninput={(e) => {
-                                    configDrafts = { ...configDrafts, [k]: (e.currentTarget as HTMLInputElement).value }
-                                  }}
-                                />
-                              </div>
-                            {/each}
                           </div>
-                        {/if}
-                      </div>
-                    {/if}
-                  </div>
-                {/each}
+
+                          {#if loadingEntries}
+                            <div style="padding: 8px"><Skeleton height="80px" /></div>
+                          {:else}
+                            <div class="table-wrap">
+                              <table class="tbl kv-tbl">
+                                <thead>
+                                  <tr>
+                                    <th>Section</th>
+                                    <th>Key</th>
+                                    <th>Value</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {#each filteredConfigEntries as entry (entryKey(entry))}
+                                    {@const k = entryKey(entry)}
+                                    {@const val = k in configDrafts ? configDrafts[k] : entry.value}
+                                    {@const isDirty = k in configDrafts && configDrafts[k] !== entry.value}
+                                    <tr class:is-dirty={isDirty}>
+                                      <td class="mono faint">[{entry.section}]</td>
+                                      <td class="mono">{entry.key}</td>
+                                      <td>
+                                        <input
+                                          type="text"
+                                          class="input input--plain kv-input mono"
+                                          value={val}
+                                          oninput={(e) => {
+                                            configDrafts = {
+                                              ...configDrafts,
+                                              [k]: (e.currentTarget as HTMLInputElement).value,
+                                            }
+                                          }}
+                                        />
+                                      </td>
+                                    </tr>
+                                  {/each}
+                                </tbody>
+                              </table>
+                            </div>
+                          {/if}
+                        </div>
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
               {/if}
             </div>
           {/if}
@@ -737,20 +740,20 @@
     <!-- TAB 4: Launch -->
     {:else if tab === 'launch'}
       <div class="tab-panel page-enter">
-        <!-- Launcher Status -->
-        <section class="glass-card launch-card">
+        <section class="glass launch-panel">
           <div class="launch-head">
             <div>
-              <h3>Steam Launch Wrapper</h3>
-              <p class="launch-desc">
-                Wraps the game launch with <code class="mono">{launcherStatus?.wrapperPath ?? 'nv-control-run'}</code> to inject your merged global + per-game DLSS environment variables and wrappers.
+              <h3>Steam launch wrapper</h3>
+              <p class="caption launch-desc">
+                Routes launch through <code class="mono">{launcherStatus?.wrapperPath ?? 'nv-control-run'}</code> to inject merged global and per-game DLSS overrides.
               </p>
             </div>
-            <div class="launch-btns">
+
+            <div>
               {#if game.launchWrapperInstalled}
                 <button
                   type="button"
-                  class="btn btn-danger"
+                  class="btn btn--danger-soft btn--sm pressable"
                   disabled={busyLauncher}
                   onclick={() => handleLauncherToggle(false)}
                 >
@@ -760,7 +763,7 @@
               {:else}
                 <button
                   type="button"
-                  class="btn btn-primary"
+                  class="btn btn--filled btn--sm pressable"
                   disabled={busyLauncher}
                   onclick={() => handleLauncherToggle(true)}
                 >
@@ -772,20 +775,21 @@
           </div>
 
           {#if launcherStatus?.steamRunning}
-            <div class="alert-banner warning">
-              <AlertTriangle size={15} />
-              <span>
-                <strong>Steam is currently running.</strong> Close Steam before installing or uninstalling the launch wrapper automatically, or paste the launch options string manually below.
-              </span>
+            <div class="banner tone-warn">
+              <AlertTriangle size={16} />
+              <div>
+                <strong>Steam is currently running</strong>
+                <p>Close Steam before installing or removing the wrapper automatically, or copy the launch options below manually.</p>
+              </div>
             </div>
           {/if}
 
           {#if launchPreview}
             <div class="copy-box">
-              <div class="copy-label">Manual Steam Launch Options</div>
+              <span class="label">Manual Steam launch options</span>
               <div class="copy-row">
                 <code class="mono selectable">{launchPreview.steamLaunchOptions}</code>
-                <button type="button" class="btn btn-sm" onclick={copySteamLaunchOptions}>
+                <button type="button" class="btn btn--glass btn--sm pressable" onclick={copySteamLaunchOptions}>
                   {#if copiedLaunch}
                     <Check size={13} />
                     <span>Copied</span>
@@ -799,30 +803,40 @@
           {/if}
         </section>
 
-        <!-- Effective Environment Preview -->
         {#if launchPreview}
-          <section class="glass-card env-card">
+          <section class="glass launch-panel">
             <div class="env-head">
-              <h3>Effective Launch Environment</h3>
-              <div class="wrappers-row">
+              <h3>Effective launch environment</h3>
+              <div class="row">
                 {#each launchPreview.wrappers as w}
-                  <span class="badge badge-accent mono">{w}</span>
+                  <span class="badge tone-info mono">{w}</span>
                 {/each}
                 <span class="badge mono">{launchPreview.env.length} vars</span>
               </div>
             </div>
 
             {#if launchPreview.env.length === 0}
-              <p class="muted-note">No environment overrides will be exported for this game.</p>
+              <p class="caption">No environment overrides will be exported for this game.</p>
             {:else}
-              <div class="env-table">
-                {#each launchPreview.env as item (item.key)}
-                  <div class="env-row">
-                    <span class="env-key mono selectable">{item.key}</span>
-                    <span class="env-val mono selectable">{item.value}</span>
-                    <span class="env-src mono">{item.sourceControl ?? 'custom'}</span>
-                  </div>
-                {/each}
+              <div class="table-wrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th>Variable</th>
+                      <th>Value</th>
+                      <th class="num">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {#each launchPreview.env as item (item.key)}
+                      <tr>
+                        <td class="mono selectable">{item.key}</td>
+                        <td class="mono selectable env-v">{item.value}</td>
+                        <td class="num mono faint">{item.sourceControl ?? 'custom'}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
               </div>
             {/if}
           </section>
@@ -834,9 +848,10 @@
 
 <style>
   .detail-page {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    max-width: 860px;
+    margin: 0 auto;
+    display: grid;
+    gap: var(--s-4);
   }
 
   .top-nav {
@@ -844,49 +859,26 @@
     align-items: center;
   }
 
-  .banner {
-    position: relative;
-    overflow: hidden;
-    padding: 20px 22px;
-    contain: layout paint;
+  .skel-panel {
+    padding: var(--s-5);
+    display: grid;
+    gap: var(--s-3);
+    border-radius: var(--r-xl);
   }
 
-  .banner-bg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0.22;
-    pointer-events: none;
-  }
-
-  .banner-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, rgb(8 11 16 / 0.78) 0%, rgb(8 11 16 / 0.42) 100%);
-    pointer-events: none;
-  }
-
-  :root[data-theme="light"] .banner-scrim {
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.84) 0%, rgb(255 255 255 / 0.56) 100%);
-  }
-
-  .banner-content {
-    position: relative;
+  .game-head {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: var(--s-4);
   }
 
   .thumb {
-    width: 64px;
-    height: 94px;
-    border-radius: var(--radius-sm);
+    width: 56px;
+    height: 82px;
+    border-radius: var(--r-md);
     overflow: hidden;
-    border: 1px solid var(--glass-highlight);
-    box-shadow: 0 10px 26px -8px rgb(0 0 0 / 0.55);
-    flex-shrink: 0;
+    box-shadow: var(--shadow-2), inset 0 0 0 var(--stroke-w) var(--glass-rim);
+    flex: none;
   }
 
   .thumb img {
@@ -899,169 +891,121 @@
   .thumb-fallback {
     width: 100%;
     height: 100%;
-    background: linear-gradient(145deg, rgb(var(--accent-rgb) / 0.5), rgb(40 60 110 / 0.7));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    font-weight: 700;
-    color: #fff;
+    background: var(--fill-2);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: var(--display-weight);
+    color: var(--text-1);
   }
 
-  .banner-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  .head-meta {
+    display: grid;
+    gap: 4px;
     min-width: 0;
   }
 
-  .banner-badges {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
+  .head-meta h1 {
+    font-size: var(--t-title-1);
+    color: var(--text-1);
   }
 
-  .game-heading {
-    font-size: 23px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: var(--text);
-    line-height: 1.15;
+  .head-specs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .head-specs .dot {
+    color: var(--text-3);
+  }
+
+  .accent-txt {
+    color: var(--accent-text);
   }
 
   .path-line {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    color: var(--text-2);
-    max-width: 100%;
+    color: var(--text-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .tab-bar {
-    display: flex;
-    align-items: center;
-  }
-
   .tab-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    display: grid;
+    gap: var(--s-4);
   }
 
-  .info-banner {
-    display: flex;
+  .ov-banner {
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
-    padding: 13px 16px;
   }
 
-  .info-banner-text {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 12.5px;
-    color: var(--text-2);
+  .ov-banner-text {
+    flex: 1;
+    min-width: 0;
   }
 
-  .info-banner-text strong {
-    color: var(--text);
-    font-weight: 620;
-  }
-
-  .alert-banner {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px 15px;
-    border-radius: var(--radius-md);
-    font-size: 12.5px;
-    line-height: 1.45;
-  }
-
-  .alert-banner.warning {
-    background: rgb(255 184 77 / 0.13);
-    border: 1px solid rgb(255 184 77 / 0.34);
-    color: var(--text);
-  }
-
-  .download-card {
-    padding: 14px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .dl-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12.5px;
+  .dl-panel {
+    padding: var(--s-4);
+    border-radius: var(--r-lg);
   }
 
   .dl-title {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-weight: 580;
+    font-weight: 500;
   }
 
-  .progress-track {
-    height: 7px;
-    border-radius: 999px;
-    background: var(--surface-input);
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.75), var(--accent));
-    transition: width 120ms linear;
+  .empty-panel {
+    padding: var(--s-6);
+    border-radius: var(--r-xl);
   }
 
   .libs-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    display: grid;
+    gap: var(--s-3);
   }
 
-  .lib-card {
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+  .lib-panel {
+    padding: var(--s-4) var(--s-5);
+    border-radius: var(--r-xl);
+    display: grid;
+    gap: var(--s-4);
+    position: relative;
+    z-index: 1;
+  }
+
+  .lib-panel:has(:global(.nv-select.is-open)),
+  .lib-panel:focus-within {
+    z-index: 20;
   }
 
   .lib-top {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--s-3);
   }
 
   .lib-title-row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--s-2);
   }
 
   .lib-title-row h3 {
-    font-size: 14.5px;
-    font-weight: 630;
+    font-family: var(--font-body);
+    font-size: var(--t-headline);
+    font-weight: 600;
+    letter-spacing: 0;
   }
 
   .lib-path {
     margin-top: 4px;
-    font-size: 11.5px;
-    color: var(--text-3);
     word-break: break-all;
   }
 
@@ -1069,350 +1013,167 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 14px;
+    gap: var(--s-3);
     flex-wrap: wrap;
-    padding-top: 12px;
-    border-top: 1px solid var(--divider);
+    padding-top: var(--s-3);
+    border-top: var(--stroke-w) solid var(--hairline);
   }
 
   .picker-col {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .picker-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-3);
-  }
-
-  .lib-btns {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .empty-tab {
-    padding: 40px 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    text-align: center;
-    color: var(--text-2);
-  }
-
-  .empty-tab h3 {
-    color: var(--text);
-    font-size: 15px;
+    display: grid;
+    gap: 6px;
   }
 
   .preset-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 12px 18px;
-  }
-
-  .preset-label {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-2);
-  }
-
-  .preset-btns {
-    display: flex;
-    align-items: center;
-    gap: 7px;
+    gap: var(--s-3);
     flex-wrap: wrap;
   }
 
-  .configs-section {
+  .configs-panel {
+    border-radius: var(--r-lg);
     overflow: hidden;
   }
 
-  .configs-toggle {
-    width: 100%;
-    padding: 14px 18px;
-    border: none;
-    background: transparent;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    transition: background var(--dur-fast);
+  .configs-panel .acc-head {
+    gap: var(--s-2);
   }
 
-  .configs-toggle:hover {
-    background: var(--surface-subtle);
+  .acc-chev {
+    margin-left: auto;
+    display: inline-grid;
+    place-items: center;
+    color: var(--text-2);
+    transition: transform var(--dur-2) var(--spring);
   }
 
-  .configs-toggle-left {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+  .configs-panel .acc-head[aria-expanded='true'] .acc-chev {
+    transform: rotate(180deg);
   }
 
   .configs-body {
-    border-top: 1px solid var(--divider);
-    padding: 10px 14px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    border-top: var(--stroke-w) solid var(--hairline);
+    padding: var(--s-3) var(--s-4) var(--s-4);
   }
 
-  .file-item {
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--divider);
-    background: var(--surface-subtle);
-    overflow: hidden;
+  .file-entry + .file-entry {
+    border-top: var(--stroke-w) solid var(--hairline);
   }
 
-  .file-row {
-    width: 100%;
-    padding: 10px 12px;
-    border: none;
-    background: transparent;
-    color: var(--text);
-    font-family: inherit;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .file-row:hover {
-    background: var(--surface-pill);
-  }
-
-  .file-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
+  .file-btn {
+    min-height: 46px;
+    padding: 0 var(--s-3);
   }
 
   .file-path {
-    font-size: 12px;
-    color: var(--text);
+    font-size: var(--t-caption);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .file-size {
-    font-size: 11.5px;
-    color: var(--text-3);
-    flex-shrink: 0;
-  }
-
   .editor-panel {
-    border-top: 1px solid var(--divider);
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    border-top: var(--stroke-w) solid var(--hairline);
+    padding: var(--s-3);
+    display: grid;
+    gap: var(--s-3);
   }
 
   .editor-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--s-3);
     flex-wrap: wrap;
   }
 
   .editor-search {
-    height: 30px;
-    font-size: 12px;
-    min-width: 180px;
-    flex: 1;
+    height: 34px;
     max-width: 280px;
+    font-size: var(--t-caption);
   }
 
-  .editor-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .kv-tbl th {
+    padding: 9px 12px;
   }
 
-  .kv-table {
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--divider);
-    overflow: hidden;
+  .kv-tbl td {
+    padding: 7px 12px;
+    font-size: var(--t-caption);
   }
 
-  .kv-head,
-  .kv-row {
-    display: grid;
-    grid-template-columns: 120px minmax(140px, 1fr) minmax(150px, 1.2fr);
-    align-items: center;
-    gap: 10px;
-    padding: 7px 10px;
-  }
-
-  .kv-head {
-    background: var(--surface-pill);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-3);
-  }
-
-  .kv-row {
-    border-top: 1px solid var(--divider);
-    font-size: 12px;
-  }
-
-  .kv-row.dirty {
-    background: rgb(var(--accent-rgb) / 0.08);
-  }
-
-  .kv-section {
-    color: var(--text-3);
-    font-size: 11.5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .kv-key {
-    color: var(--text);
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .kv-tbl tr.is-dirty {
+    background: var(--accent-soft);
   }
 
   .kv-input {
-    height: 28px;
-    font-size: 12px;
-    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    font-size: var(--t-caption);
   }
 
-  .launch-card,
-  .env-card {
-    padding: 18px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+  .launch-panel {
+    padding: var(--s-5);
+    border-radius: var(--r-xl);
+    display: grid;
+    gap: var(--s-4);
   }
 
   .launch-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--s-4);
     flex-wrap: wrap;
   }
 
   .launch-head h3,
   .env-head h3 {
-    font-size: 15px;
-    font-weight: 630;
+    font-family: var(--font-body);
+    font-size: var(--t-headline);
+    font-weight: 600;
+    letter-spacing: 0;
   }
 
   .launch-desc {
     margin-top: 4px;
-    font-size: 12.5px;
-    color: var(--text-2);
-    max-width: 560px;
+    max-width: 58ch;
   }
 
   .copy-box {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 6px;
-  }
-
-  .copy-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-3);
   }
 
   .copy-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 8px 10px 8px 14px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    border: 1px solid var(--glass-border);
+    gap: var(--s-3);
+    padding: 6px 6px 6px 14px;
+    border-radius: var(--r-md);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
   }
 
   .copy-row code {
-    font-size: 12.5px;
-    color: var(--text);
+    font-size: var(--t-caption);
+    color: var(--text-1);
+    overflow-x: auto;
   }
 
   .env-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--s-3);
     flex-wrap: wrap;
   }
 
-  .wrappers-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .env-table {
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--divider);
-    overflow: hidden;
-  }
-
-  .env-row {
-    display: grid;
-    grid-template-columns: minmax(220px, 1.8fr) minmax(110px, 0.8fr) 130px;
-    gap: 10px;
-    padding: 9px 12px;
-    font-size: 12px;
-    border-top: 1px solid var(--divider);
-  }
-
-  .env-row:first-child {
-    border-top: none;
-  }
-
-  .env-key {
-    color: var(--text);
-    word-break: break-all;
-  }
-
-  .env-val {
-    color: var(--accent);
-    font-weight: 560;
-    word-break: break-all;
-  }
-
-  .env-src {
-    color: var(--text-3);
-    text-align: right;
-    font-size: 11px;
-  }
-
-  .muted-note {
-    font-size: 12.5px;
-    color: var(--text-3);
+  .env-v {
+    color: var(--accent-text);
+    font-weight: 600;
   }
 </style>

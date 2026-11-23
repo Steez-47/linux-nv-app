@@ -46,7 +46,7 @@ const PRESETS = select(
 // ── state ──
 let settings: AppSettings = {
   overlayHotkey: 'Alt+Z', overlayPosition: 'right', overlayOpacity: 0.92, overlayShowTelemetry: true,
-  theme: 'dark', accentColor: '#76b900', reduceTransparency: false, reduceMotion: false,
+  theme: 'noir', accentColor: '#f5f5f2', reduceTransparency: false, reduceMotion: false, highContrast: false,
   telemetryIntervalMs: 1000, startMinimized: false, closeToTray: true, autostart: false,
   temperatureUnit: 'c', applyGpuOnStart: false, checkDlssUpdates: true,
 }

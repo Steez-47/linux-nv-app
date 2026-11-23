@@ -1,25 +1,130 @@
 import { api, errorMessage, events } from '../api'
 import type {
-  ActiveGame, AppSettings, GpuInfo, OverlayStatus, SystemInfo, ThemeMode,
+  ActiveGame,
+  AppSettings,
+  GpuInfo,
+  OverlayStatus,
+  SteezTheme,
+  SystemInfo,
+  ThemeMode,
 } from '../types'
 import { toasts } from './toasts.svelte'
 
-export type NavPage = 'dashboard' | 'games' | 'dlss-global' | 'gpu-tuning' | 'overlay' | 'settings'
+export type NavPage = 'dashboard' | 'games' | 'dlss-global' | 'gpu-tuning' | 'overlay'
+export type SettingsSection = 'appearance' | 'telemetry' | 'behavior' | 'system'
 
 export interface Route {
   page: NavPage
   gameId?: string
 }
 
+export interface SteezThemeMeta {
+  id: SteezTheme
+  code: string
+  name: string
+  pair: string
+  traits: string
+  scheme: 'dark' | 'light'
+  swatchA: string
+  swatchB: string
+}
+
+export const STEEZ_THEMES: SteezThemeMeta[] = [
+  {
+    id: 'noir',
+    code: 'T7',
+    name: 'Noir',
+    pair: 'Default · Dark',
+    traits: 'Monochrome · Instrument Serif',
+    scheme: 'dark',
+    swatchA: '#0d0d0d',
+    swatchB: '#f5f5f2',
+  },
+  {
+    id: 'harbor',
+    code: 'T1',
+    name: 'Harbor',
+    pair: 'Dark',
+    traits: 'Navy night · Brass · Manrope',
+    scheme: 'dark',
+    swatchA: '#1d3557',
+    swatchB: '#d4a85a',
+  },
+  {
+    id: 'porcelain',
+    code: 'T2',
+    name: 'Porcelain',
+    pair: 'Light',
+    traits: 'Cool neutral · Cobalt · Plus Jakarta Sans',
+    scheme: 'light',
+    swatchA: '#d7e4f5',
+    swatchB: '#2457d6',
+  },
+  {
+    id: 'espresso',
+    code: 'T3',
+    name: 'Espresso',
+    pair: 'Dark',
+    traits: 'Dark roast · Caramel · Fraunces',
+    scheme: 'dark',
+    swatchA: '#3d2a1e',
+    swatchB: '#e0a066',
+  },
+  {
+    id: 'paper',
+    code: 'T4',
+    name: 'Paper',
+    pair: 'Light',
+    traits: 'Warm stock · Vermilion · Newsreader',
+    scheme: 'light',
+    swatchA: '#e6ddcb',
+    swatchB: '#c63f26',
+  },
+  {
+    id: 'evergreen',
+    code: 'T5',
+    name: 'Evergreen',
+    pair: 'Dark',
+    traits: 'Deep spruce · Mint · Outfit',
+    scheme: 'dark',
+    swatchA: '#163a2c',
+    swatchB: '#6fd3a5',
+  },
+  {
+    id: 'bubblegum',
+    code: 'T6',
+    name: 'Bubblegum',
+    pair: 'Light',
+    traits: 'Pastel pink · Magenta · Nunito',
+    scheme: 'light',
+    swatchA: '#ffa8d5',
+    swatchB: '#c9286f',
+  },
+  {
+    id: 'tropic',
+    code: 'T8',
+    name: 'Tropic',
+    pair: 'Light',
+    traits: 'Sun-bright · Coral · Bricolage Grotesque',
+    scheme: 'light',
+    swatchA: '#ffd23f',
+    swatchB: '#ff6b47',
+  },
+]
+
+const VALID_THEMES = new Set<string>(STEEZ_THEMES.map((t) => t.id))
+const STORAGE_KEY = 'nvctl.stz'
+
 const DEFAULT_SETTINGS: AppSettings = {
   overlayHotkey: 'Alt+Z',
   overlayPosition: 'right',
   overlayOpacity: 0.92,
   overlayShowTelemetry: true,
-  theme: 'dark',
-  accentColor: '#76b900',
+  theme: 'noir',
+  accentColor: '#f5f5f2',
   reduceTransparency: false,
   reduceMotion: false,
+  highContrast: false,
   telemetryIntervalMs: 1000,
   startMinimized: false,
   closeToTray: true,
@@ -29,42 +134,59 @@ const DEFAULT_SETTINGS: AppSettings = {
   checkDlssUpdates: true,
 }
 
-function hexToRgb(hex: string): [number, number, number] | null {
-  const clean = hex.trim().replace(/^#/, '')
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null
-  return [
-    parseInt(clean.slice(0, 2), 16),
-    parseInt(clean.slice(2, 4), 16),
-    parseInt(clean.slice(4, 6), 16),
-  ]
-}
-
-function contrastForRgb([r, g, b]: [number, number, number]): string {
-  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-  return lum > 0.52 ? '#0b0f05' : '#ffffff'
-}
-
-function resolveTheme(mode: ThemeMode): 'dark' | 'light' {
-  if (mode === 'dark' || mode === 'light') return mode
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) {
-    return 'light'
+export function resolveSteezTheme(mode: ThemeMode | string | undefined): SteezTheme {
+  if (mode && VALID_THEMES.has(mode)) return mode as SteezTheme
+  if (mode === 'light') return 'porcelain'
+  if (mode === 'dark') return 'noir'
+  if (mode === 'system') {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) {
+      return 'porcelain'
+    }
+    return 'noir'
   }
-  return 'dark'
+  return 'noir'
+}
+
+function isMotionReduced(s: AppSettings): boolean {
+  if (s.reduceMotion) return true
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return true
+  }
+  return false
+}
+
+function persistPrePaint(theme: SteezTheme, s: AppSettings) {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        theme,
+        transparency: s.reduceTransparency ? 'reduced' : undefined,
+        motion: s.reduceMotion ? 'reduced' : undefined,
+        contrast: s.highContrast ? 'more' : undefined,
+      }),
+    )
+  } catch {
+    // ignore
+  }
 }
 
 export function applyAppearance(s: AppSettings) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  root.dataset.theme = resolveTheme(s.theme)
-  root.dataset.reduceTransparency = String(s.reduceTransparency)
-  root.dataset.reduceMotion = String(s.reduceMotion)
+  const theme = resolveSteezTheme(s.theme)
+  root.dataset.theme = theme
 
-  const rgb = hexToRgb(s.accentColor)
-  if (rgb) {
-    root.style.setProperty('--accent', s.accentColor)
-    root.style.setProperty('--accent-rgb', `${rgb[0]} ${rgb[1]} ${rgb[2]}`)
-    root.style.setProperty('--accent-contrast', contrastForRgb(rgb))
-  }
+  if (s.reduceTransparency) root.dataset.transparency = 'reduced'
+  else delete root.dataset.transparency
+
+  if (s.reduceMotion) root.dataset.motion = 'reduced'
+  else delete root.dataset.motion
+
+  if (s.highContrast) root.dataset.contrast = 'more'
+  else delete root.dataset.contrast
+
+  persistPrePaint(theme, s)
 }
 
 class AppStore {
@@ -75,12 +197,14 @@ class AppStore {
   systemInfo = $state<SystemInfo | null>(null)
   overlayStatus = $state<OverlayStatus | null>(null)
   gamesCount = $state<number | null>(null)
-  sidebarCollapsed = $state(false)
   route = $state<Route>({ page: 'dashboard' })
+  settingsOpen = $state(false)
+  settingsSection = $state<SettingsSection>('appearance')
   ready = $state(false)
 
   selectedGpu = $derived(this.gpus.find((g) => g.index === this.selectedGpuIndex) ?? this.gpus[0] ?? null)
-  resolvedTheme = $derived(resolveTheme(this.settings.theme))
+  resolvedTheme = $derived<SteezTheme>(resolveSteezTheme(this.settings.theme))
+  themeMeta = $derived(STEEZ_THEMES.find((t) => t.id === this.resolvedTheme) ?? STEEZ_THEMES[0])
 
   private unlisteners: (() => void)[] = []
   private mediaQuery: MediaQueryList | null = null
@@ -106,8 +230,13 @@ class AppStore {
         api.overlayStatus().catch(() => null),
         api.gamesList(false).catch(() => []),
       ])
-      this.settings = s
-      applyAppearance(s)
+      const normalized: AppSettings = { ...DEFAULT_SETTINGS, ...s }
+      if (typeof window !== 'undefined') {
+        const q = new URLSearchParams(window.location.search).get('theme')
+        if (q && VALID_THEMES.has(q)) normalized.theme = q as SteezTheme
+      }
+      this.settings = normalized
+      applyAppearance(normalized)
       this.gpus = gpus
       if (gpus.length > 0) this.selectedGpuIndex = gpus[0].index
       this.activeGame = active
@@ -119,8 +248,9 @@ class AppStore {
     }
 
     const u1 = await events.onSettingsChanged((s) => {
-      this.settings = s
-      applyAppearance(s)
+      const normalized: AppSettings = { ...DEFAULT_SETTINGS, ...s }
+      this.settings = normalized
+      applyAppearance(normalized)
     })
     const u2 = await events.onActiveGame((g) => {
       this.activeGame = g
@@ -149,15 +279,24 @@ class AppStore {
     this.route = { page: 'games', gameId }
   }
 
+  openSettings(section?: SettingsSection) {
+    if (section) this.settingsSection = section
+    this.settingsOpen = true
+  }
+
+  closeSettings() {
+    this.settingsOpen = false
+  }
+
   async updateSettings(patch: Partial<AppSettings>, silent = false) {
     const prev = { ...this.settings }
-    const next = { ...this.settings, ...patch }
+    const next: AppSettings = { ...this.settings, ...patch }
     this.settings = next
     applyAppearance(next)
     try {
       const saved = await api.settingsSet(next)
-      this.settings = saved
-      applyAppearance(saved)
+      this.settings = { ...DEFAULT_SETTINGS, ...saved }
+      applyAppearance(this.settings)
       if (!silent) toasts.success('Settings updated')
     } catch (e) {
       this.settings = prev
@@ -166,9 +305,45 @@ class AppStore {
     }
   }
 
-  toggleThemeQuick() {
-    const next: ThemeMode = this.resolvedTheme === 'dark' ? 'light' : 'dark'
-    this.updateSettings({ theme: next }, true)
+  /** Switch Steez theme with circular view-transition reveal (STZ 8.1). */
+  setTheme(id: SteezTheme, origin?: Element | { x: number; y: number } | null) {
+    if (id === this.resolvedTheme) return
+    const commit = () => {
+      void this.updateSettings({ theme: id }, true)
+    }
+
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> }
+    }
+    if (!doc.startViewTransition || isMotionReduced(this.settings)) {
+      commit()
+      return
+    }
+
+    let x = window.innerWidth - 96
+    let y = 26
+    if (origin instanceof Element) {
+      const b = origin.getBoundingClientRect()
+      x = b.left + b.width / 2
+      y = b.top + b.height / 2
+    } else if (origin) {
+      x = origin.x
+      y = origin.y
+    }
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+    doc
+      .startViewTransition(() => {
+        this.settings = { ...this.settings, theme: id }
+        applyAppearance(this.settings)
+      })
+      .ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+          { duration: 640, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' },
+        )
+      })
+      .catch(() => {})
+    void api.settingsSet({ ...this.settings, theme: id }).catch(() => {})
   }
 
   formatTemp(tempC: number | null | undefined): string {

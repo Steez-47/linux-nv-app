@@ -28,12 +28,8 @@
     if (selectedProfileId !== GLOBAL_PROFILE_ID) {
       return games.find((g) => g.id === selectedProfileId) ?? null
     }
-    if (activeGame?.gameId) {
-      return games.find((g) => g.id === activeGame.gameId) ?? null
-    }
-    if (activeGame?.appId) {
-      return games.find((g) => g.appId === activeGame.appId) ?? null
-    }
+    if (activeGame?.gameId) return games.find((g) => g.id === activeGame.gameId) ?? null
+    if (activeGame?.appId) return games.find((g) => g.appId === activeGame.appId) ?? null
     return null
   })
 
@@ -80,9 +76,7 @@
               : 'Profile'
       return `${rtLabel}${matchedGame.launchWrapperInstalled ? ' · Wrapper ready' : ''}`
     }
-    if (selectedProfileId === GLOBAL_PROFILE_ID) {
-      return 'Editing Global profile · Pick a game'
-    }
+    if (selectedProfileId === GLOBAL_PROFILE_ID) return 'Editing Global profile · Pick a game'
     return 'Game profile'
   })
 
@@ -95,7 +89,6 @@
   })
 
   $effect(() => {
-    // Reset failed flag when cover changes
     void matchedGame?.coverUrl
     coverFailed = false
   })
@@ -117,7 +110,7 @@
   <div class="ov-header-row">
     <button
       type="button"
-      class="ov-game-trigger ov-focusable"
+      class="ov-game-trigger pressable ov-focusable"
       aria-expanded={pickerOpen}
       aria-haspopup="listbox"
       onclick={() => (pickerOpen = !pickerOpen)}
@@ -131,9 +124,9 @@
             onerror={() => (coverFailed = true)}
           />
         {:else if selectedProfileId === GLOBAL_PROFILE_ID && !activeGame}
-          <OverlayIcon name="globe" size={18} />
+          <OverlayIcon name="globe" size={17} />
         {:else}
-          <OverlayIcon name="gamepad" size={18} />
+          <OverlayIcon name="gamepad" size={17} />
         {/if}
       </div>
 
@@ -153,7 +146,7 @@
 
     <button
       type="button"
-      class="ov-close-btn ov-focusable"
+      class="icon-btn icon-btn--ghost icon-btn--sm pressable ov-focusable"
       onclick={onClose}
       aria-label="Close overlay (Esc)"
       title="Close overlay (Esc)"
@@ -168,7 +161,7 @@
       <span>No active game detected — editing <strong>Global</strong></span>
       <button
         type="button"
-        class="ov-pick-pill ov-focusable"
+        class="btn btn--tinted btn--sm pressable ov-pick-btn ov-focusable"
         onclick={() => (pickerOpen = true)}
       >
         Pick game
@@ -177,7 +170,7 @@
   {/if}
 
   {#if pickerOpen}
-    <div class="ov-picker" role="dialog" aria-label="Select game or profile">
+    <div class="ov-picker popup open" role="dialog" aria-label="Select game or profile">
       <div class="ov-search-wrap">
         <OverlayIcon name="search" size={14} class="ov-search-ico" />
         <input
@@ -185,7 +178,7 @@
           bind:value={query}
           type="search"
           class="ov-search-input"
-          placeholder="Search library games..."
+          placeholder="Search library games…"
           aria-label="Search games"
         />
       </div>
@@ -198,7 +191,7 @@
             class:selected={selectedProfileId === activeGame.gameId}
             onclick={() => pick(activeGame.gameId!)}
           >
-            <span class="ov-picker-badge live">LIVE</span>
+            <span class="badge tone-info">Live</span>
             <span class="ov-picker-name">{activeGame.name}</span>
             {#if selectedProfileId === activeGame.gameId}
               <OverlayIcon name="check" size={14} class="ov-picker-check" />
@@ -212,8 +205,8 @@
           class:selected={selectedProfileId === GLOBAL_PROFILE_ID}
           onclick={() => pick(GLOBAL_PROFILE_ID)}
         >
-          <span class="ov-picker-badge global">
-            <OverlayIcon name="globe" size={12} />
+          <span class="ov-picker-thumb">
+            <OverlayIcon name="globe" size={13} />
           </span>
           <div class="ov-picker-text">
             <span class="ov-picker-name">Global Profile</span>
@@ -267,7 +260,7 @@
   .ov-header {
     position: relative;
     padding: 12px 14px 10px;
-    border-bottom: 1px solid var(--ov-border);
+    border-bottom: var(--stroke-w) solid var(--hairline);
     flex-shrink: 0;
     z-index: 20;
   }
@@ -284,46 +277,32 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 5px 8px 5px 5px;
-    margin: -5px 0 -5px -5px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
+    padding: 4px 8px 4px 4px;
+    margin: -4px 0 -4px -4px;
+    border-radius: var(--r-md);
+    color: var(--text-1);
     text-align: left;
-    cursor: pointer;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-spring);
   }
 
   .ov-game-trigger:hover {
-    background: var(--ov-surface);
-    border-color: var(--ov-border);
-  }
-
-  .ov-game-trigger:active {
-    transform: scale(0.985);
+    background: var(--fill);
   }
 
   .ov-cover {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r-sm);
     overflow: hidden;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    background: var(--ov-surface-sunk);
-    border: 1px solid var(--ov-border);
-    color: var(--accent);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+    background: var(--fill-2);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
+    color: var(--accent-text);
   }
 
   .ov-cover.is-live {
-    border-color: rgb(var(--accent-rgb) / 0.65);
-    box-shadow: 0 0 12px rgb(var(--accent-rgb) / 0.3);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
 
   .ov-cover img {
@@ -345,28 +324,25 @@
   }
 
   .ov-live-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 0 8px var(--accent);
     flex-shrink: 0;
   }
 
   .ov-game-title {
-    font-size: 13.5px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
+    font-size: var(--t-callout);
+    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: var(--ov-text-shadow);
   }
 
   .ov-chevron {
     display: inline-flex;
     color: var(--text-2);
-    transition: transform var(--dur-fast) var(--ease-out);
+    transition: transform var(--dur-2) var(--spring);
     flex-shrink: 0;
   }
 
@@ -380,41 +356,14 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    margin-top: 1px;
-  }
-
-  .ov-close-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    border: 1px solid var(--ov-border);
-    background: var(--ov-surface);
-    color: var(--text-2);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-spring);
-  }
-
-  .ov-close-btn:hover {
-    background: var(--ov-surface-hover);
-    color: var(--text);
-  }
-
-  .ov-close-btn:active {
-    transform: scale(0.92);
   }
 
   .ov-no-game-bar {
     margin-top: 8px;
     padding: 5px 8px;
-    border-radius: 9px;
-    background: var(--ov-surface-sunk);
-    border: 1px solid var(--ov-border);
+    border-radius: var(--r-sm);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
     display: flex;
     align-items: center;
     gap: 7px;
@@ -425,7 +374,7 @@
   .ov-no-game-dot {
     width: 6px;
     height: 6px;
-    border-radius: 999px;
+    border-radius: 50%;
     background: var(--text-3);
     flex-shrink: 0;
   }
@@ -439,31 +388,15 @@
   }
 
   .ov-no-game-bar strong {
-    color: var(--text);
+    color: var(--text-1);
     font-weight: 600;
   }
 
-  .ov-pick-pill {
-    border: 1px solid rgb(var(--accent-rgb) / 0.45);
-    background: rgb(var(--accent-rgb) / 0.16);
-    color: var(--text);
-    font-size: 10.5px;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 999px;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-spring);
-  }
-
-  .ov-pick-pill:hover {
-    background: rgb(var(--accent-rgb) / 0.28);
-  }
-
-  .ov-pick-pill:active {
-    transform: scale(0.94);
+  .ov-pick-btn {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: var(--r-full);
+    font-size: 11px;
   }
 
   .ov-picker {
@@ -471,44 +404,24 @@
     left: 10px;
     right: 10px;
     top: calc(100% + 6px);
-    border-radius: var(--radius-md);
-    background: var(--ov-popover-bg);
-    border: 1px solid var(--ov-border-strong);
-    box-shadow: var(--ov-edge-glow);
     padding: 8px;
     z-index: 40;
-    animation: ov-pop-in var(--dur-fast) var(--ease-spring);
-  }
-
-  :root[data-reduce-motion='true'] .ov-picker {
-    animation: none;
-  }
-
-  @keyframes ov-pop-in {
-    from {
-      opacity: 0;
-      transform: translateY(-6px) scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
   }
 
   .ov-search-wrap {
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 6px 9px;
-    border-radius: 10px;
-    background: var(--ov-surface-sunk);
-    border: 1px solid var(--ov-border);
+    padding: 6px 10px;
+    border-radius: var(--r-sm);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
     color: var(--text-2);
     margin-bottom: 6px;
   }
 
   .ov-search-wrap:focus-within {
-    border-color: rgb(var(--accent-rgb) / 0.65);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
 
   .ov-search-input {
@@ -516,9 +429,8 @@
     min-width: 0;
     border: none;
     background: transparent;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 12px;
+    color: var(--text-1);
+    font-size: var(--t-caption);
     outline: none;
   }
 
@@ -529,9 +441,8 @@
   .ov-picker-list {
     max-height: 230px;
     overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
+    display: grid;
+    gap: 2px;
   }
 
   .ov-picker-item {
@@ -539,37 +450,30 @@
     align-items: center;
     gap: 9px;
     padding: 6px 8px;
-    border-radius: 10px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text);
+    border-radius: var(--r-sm);
+    color: var(--text-1);
     text-align: left;
-    cursor: pointer;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
+    transition: background-color var(--dur-1) var(--ease-out);
   }
 
   .ov-picker-item:hover {
-    background: var(--ov-surface-hover);
+    background: var(--fill-2);
   }
 
   .ov-picker-item.selected {
-    background: rgb(var(--accent-rgb) / 0.14);
-    border-color: rgb(var(--accent-rgb) / 0.4);
+    background: var(--accent-soft);
   }
 
-  .ov-picker-thumb,
-  .ov-picker-badge {
+  .ov-picker-thumb {
     width: 26px;
     height: 26px;
-    border-radius: 7px;
+    border-radius: var(--r-xs);
     overflow: hidden;
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    background: var(--ov-surface-sunk);
-    border: 1px solid var(--ov-border);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
     color: var(--text-2);
   }
 
@@ -579,30 +483,14 @@
     object-fit: cover;
   }
 
-  .ov-picker-badge.live {
-    width: auto;
-    padding: 0 6px;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: var(--accent);
-    border-color: rgb(var(--accent-rgb) / 0.45);
-    background: rgb(var(--accent-rgb) / 0.14);
-  }
-
-  .ov-picker-badge.global {
-    color: var(--accent);
-  }
-
   .ov-picker-text {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
   }
 
   .ov-picker-name {
-    font-size: 12px;
+    font-size: var(--t-caption);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -618,14 +506,15 @@
   }
 
   :global(.ov-picker-check) {
-    color: var(--accent);
+    color: var(--accent-text);
     flex-shrink: 0;
+    margin-left: auto;
   }
 
   .ov-picker-empty {
     padding: 14px;
     text-align: center;
-    font-size: 11.5px;
+    font-size: var(--t-caption);
     color: var(--text-3);
   }
 </style>

@@ -5,24 +5,39 @@
     radius?: string
   }
 
-  let { width = '100%', height = '16px', radius = 'var(--radius-xs)' }: Props = $props()
+  let { width = '100%', height = '16px', radius = 'var(--r-sm)' }: Props = $props()
 </script>
 
-<div class="skeleton" style="width: {width}; height: {height}; border-radius: {radius}" aria-hidden="true"></div>
+<div class="sk-box" style="width: {width}; height: {height}; border-radius: {radius}" aria-hidden="true"></div>
 
 <style>
-  .skeleton {
-    background: var(--surface-pill);
-    animation: skeletonPulse 1.6s ease-in-out infinite;
+  .sk-box {
+    background: var(--fill-2);
+    position: relative;
+    overflow: hidden;
   }
 
-  :root[data-reduce-motion="true"] .skeleton {
-    animation: none;
+  .sk-box::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--text-1) 10%, transparent),
+      transparent
+    );
+    animation: skShimmer 1.4s var(--ease-in-out) infinite;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton {
-      animation: none;
+  @keyframes skShimmer {
+    to {
+      transform: translateX(100%);
     }
+  }
+
+  :root[data-motion='reduced'] .sk-box::after {
+    animation: none;
   }
 </style>

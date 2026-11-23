@@ -22,23 +22,34 @@
   })
 </script>
 
+<!-- STZ 6.1.01 · Modal dialog -->
 {#if open}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="backdrop" onmousedown={(e) => { if (e.target === e.currentTarget) onclose() }}>
-    <div class="dialog glass-card-strong" role="dialog" aria-modal="true" aria-label={title}>
-      <header class="dialog-header">
-        <h3>{title}</h3>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Close" onclick={onclose}>
+  <div
+    class="nv-backdrop"
+    onmousedown={(e) => {
+      if (e.target === e.currentTarget) onclose()
+    }}
+  >
+    <div class="dialog ov-card nv-dialog" role="dialog" aria-modal="true" aria-label={title}>
+      <header class="dlg-head">
+        <h2>{title}</h2>
+        <button
+          type="button"
+          class="icon-btn icon-btn--ghost icon-btn--sm pressable"
+          aria-label="Close"
+          onclick={onclose}
+        >
           <X size={16} />
         </button>
       </header>
 
-      <div class="dialog-body">
+      <div class="dlg-body">
         {@render children()}
       </div>
 
       {#if actions}
-        <footer class="dialog-actions">
+        <footer class="actions">
           {@render actions()}
         </footer>
       {/if}
@@ -47,75 +58,55 @@
 {/if}
 
 <style>
-  .backdrop {
+  .nv-backdrop {
     position: fixed;
     inset: 0;
     z-index: 90;
-    background: rgb(4 7 12 / 0.62);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    animation: fadeIn var(--dur-fast) var(--ease-out) both;
-  }
-
-  :root[data-reduce-motion="true"] .backdrop,
-  :root[data-reduce-motion="true"] .dialog {
-    animation: none;
+    background: hsl(var(--shade) / 0.42);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    display: grid;
+    place-items: center;
+    padding: var(--s-5);
+    animation: fadeIn var(--dur-2) var(--ease-out) both;
   }
 
   @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  .dialog {
-    width: 100%;
-    max-width: 440px;
-    background: var(--popover-bg);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    animation: dialogIn var(--dur-med) var(--ease-spring) both;
-  }
-
-  @keyframes dialogIn {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.96);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
     }
   }
 
-  .dialog-header {
+  .nv-dialog {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: dlgIn var(--dur-3) var(--spring) both;
+  }
+
+  @keyframes dlgIn {
+    from {
+      opacity: 0;
+      transform: scale(0.92) translateY(10px);
+      filter: blur(6px);
+    }
+  }
+
+  .dlg-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 15px 18px;
-    border-bottom: 1px solid var(--divider);
+    gap: var(--s-3);
+    margin-bottom: var(--s-3);
   }
 
-  .dialog-header h3 {
-    font-size: 15px;
-    font-weight: 640;
+  .dlg-head h2 {
+    margin: 0;
   }
 
-  .dialog-body {
-    padding: 16px 18px;
-    font-size: 13px;
+  .dlg-body {
+    font-size: var(--t-callout);
     color: var(--text-2);
     line-height: 1.5;
-  }
-
-  .dialog-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 12px 18px;
-    border-top: 1px solid var(--divider);
-    background: var(--surface-subtle);
   }
 </style>

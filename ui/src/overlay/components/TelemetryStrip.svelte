@@ -25,16 +25,17 @@
     return 'normal'
   }
 
-  function sparkPoints(values: number[], minVal: number, maxVal: number, w = 52, h = 16): string {
+  function sparkPoints(values: number[], minVal: number, maxVal: number, w = 52, h = 14): string {
     if (values.length === 0) return ''
     const span = Math.max(1, maxVal - minVal)
-    const pts = values.map((v, idx) => {
-      const x = values.length === 1 ? w : (idx / (values.length - 1)) * w
-      const norm = Math.max(0, Math.min(1, (v - minVal) / span))
-      const y = h - norm * (h - 3) - 1.5
-      return `${x.toFixed(1)},${y.toFixed(1)}`
-    })
-    return pts.join(' ')
+    return values
+      .map((v, idx) => {
+        const x = values.length === 1 ? w : (idx / (values.length - 1)) * w
+        const norm = Math.max(0, Math.min(1, (v - minVal) / span))
+        const y = h - norm * (h - 3) - 1.5
+        return `${x.toFixed(1)},${y.toFixed(1)}`
+      })
+      .join(' ')
   }
 
   let utilSeries = $derived(history.map((t) => t.gpuUtilPct ?? 0))
@@ -42,14 +43,14 @@
   let utilPolyline = $derived(sparkPoints(utilSeries, 0, 100))
   let tempPolyline = $derived(sparkPoints(tempSeries, 30, 95))
 
-  let powerPct = $derived.by(() => {
+  let powerFrac = $derived.by(() => {
     if (!telemetry?.powerDrawW || !telemetry?.powerLimitW) return 0
-    return Math.min(100, Math.round((telemetry.powerDrawW / telemetry.powerLimitW) * 100))
+    return Math.min(1, telemetry.powerDrawW / telemetry.powerLimitW)
   })
 
-  let vramPct = $derived.by(() => {
+  let vramFrac = $derived.by(() => {
     if (!telemetry?.memoryUsedMb || !telemetry?.memoryTotalMb) return 0
-    return Math.min(100, Math.round((telemetry.memoryUsedMb / telemetry.memoryTotalMb) * 100))
+    return Math.min(1, telemetry.memoryUsedMb / telemetry.memoryTotalMb)
   })
 
   let vramUsedGb = $derived(
@@ -62,27 +63,25 @@
 
 <section class="ov-telemetry" aria-label="Live GPU telemetry">
   <div class="ov-telem-grid">
-    <!-- GPU Temp -->
     <div class="ov-pill" data-tone={tempTone(telemetry?.temperatureC)}>
       <div class="ov-pill-top">
         <span class="ov-pill-label">
           <OverlayIcon name="thermometer" size={11} />
-          TEMP
+          Temp
         </span>
         <span class="ov-pill-val mono">{formatTemp(telemetry?.temperatureC)}</span>
       </div>
       <div class="ov-spark-wrap">
         {#if tempPolyline}
-          <svg viewBox="0 0 52 16" class="ov-spark" preserveAspectRatio="none">
-            <polyline points={tempPolyline} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          <svg viewBox="0 0 52 14" class="ov-spark" preserveAspectRatio="none">
+            <polyline points={tempPolyline} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         {:else}
-          <div class="ov-bar"><span style:transform="scaleX(0)"></span></div>
+          <div class="progress ov-bar"><span style="--p: 0"></span></div>
         {/if}
       </div>
     </div>
 
-    <!-- GPU Util % -->
     <div class="ov-pill accent">
       <div class="ov-pill-top">
         <span class="ov-pill-label">
@@ -95,33 +94,29 @@
       </div>
       <div class="ov-spark-wrap">
         {#if utilPolyline}
-          <svg viewBox="0 0 52 16" class="ov-spark" preserveAspectRatio="none">
-            <polyline points={utilPolyline} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          <svg viewBox="0 0 52 14" class="ov-spark" preserveAspectRatio="none">
+            <polyline points={utilPolyline} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         {:else}
-          <div class="ov-bar"><span style:transform="scaleX({(telemetry?.gpuUtilPct ?? 0) / 100})"></span></div>
+          <div class="progress ov-bar"><span style="--p: {(telemetry?.gpuUtilPct ?? 0) / 100}"></span></div>
         {/if}
       </div>
     </div>
 
-    <!-- Power -->
     <div class="ov-pill">
       <div class="ov-pill-top">
         <span class="ov-pill-label">
           <OverlayIcon name="zap" size={11} />
-          PWR
+          Power
         </span>
         <span class="ov-pill-val mono">
           {telemetry?.powerDrawW != null ? `${Math.round(telemetry.powerDrawW)}W` : '—'}
           <small>/{telemetry?.powerLimitW != null ? `${Math.round(telemetry.powerLimitW)}` : '—'}</small>
         </span>
       </div>
-      <div class="ov-bar">
-        <span style:transform="scaleX({powerPct / 100})"></span>
-      </div>
+      <div class="progress ov-bar"><span style="--p: {powerFrac}"></span></div>
     </div>
 
-    <!-- VRAM -->
     <div class="ov-pill">
       <div class="ov-pill-top">
         <span class="ov-pill-label">
@@ -132,27 +127,24 @@
           {vramUsedGb}<small>/{vramTotalGb}G</small>
         </span>
       </div>
-      <div class="ov-bar">
-        <span style:transform="scaleX({vramPct / 100})"></span>
-      </div>
+      <div class="progress ov-bar"><span style="--p: {vramFrac}"></span></div>
     </div>
 
-    <!-- Core Clock -->
     <div class="ov-pill wide">
       <div class="ov-pill-top">
         <span class="ov-pill-label">
           <OverlayIcon name="gauge" size={11} />
-          CORE CLOCK
+          Core clock
         </span>
         <div class="ov-clock-right">
           <span class="ov-pill-val mono">
             {telemetry?.clockGraphicsMhz != null ? `${telemetry.clockGraphicsMhz} MHz` : '—'}
           </span>
           {#if telemetry?.pstate}
-            <span class="ov-pstate">{telemetry.pstate}</span>
+            <span class="badge mono ov-mini-badge">{telemetry.pstate}</span>
           {/if}
           {#if telemetry?.throttleReasons && telemetry.throttleReasons.length > 0}
-            <span class="ov-throttle" title={telemetry.throttleReasons.join(', ')}>
+            <span class="badge tone-warn ov-mini-badge" title={telemetry.throttleReasons.join(', ')}>
               {telemetry.throttleReasons[0]}
             </span>
           {/if}
@@ -165,7 +157,7 @@
 <style>
   .ov-telemetry {
     padding: 9px 14px 8px;
-    border-bottom: 1px solid var(--ov-border);
+    border-bottom: var(--stroke-w) solid var(--hairline);
     flex-shrink: 0;
   }
 
@@ -177,11 +169,10 @@
 
   .ov-pill {
     padding: 6px 8px;
-    border-radius: 10px;
-    background: var(--ov-surface-sunk);
-    border: 1px solid var(--ov-border);
-    display: flex;
-    flex-direction: column;
+    border-radius: var(--r-sm);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
+    display: grid;
     gap: 4px;
     min-width: 0;
   }
@@ -202,28 +193,21 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
+    font-size: 11px;
+    font-weight: 500;
     color: var(--text-2);
   }
 
   .ov-pill-val {
-    font-size: 12px;
-    font-weight: 650;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-    text-shadow: var(--ov-text-shadow);
+    font-size: var(--t-caption);
+    font-weight: 600;
+    color: var(--text-1);
   }
 
   .ov-pill-val small {
     font-size: 10px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-3);
-  }
-
-  .mono {
-    font-family: var(--font-mono);
   }
 
   .ov-pill.accent .ov-spark-wrap {
@@ -231,7 +215,7 @@
   }
 
   .ov-pill[data-tone='normal'] .ov-spark-wrap {
-    color: var(--info);
+    color: var(--text-2);
   }
 
   .ov-pill[data-tone='warn'] .ov-pill-val,
@@ -259,19 +243,6 @@
 
   .ov-bar {
     height: 4px;
-    border-radius: 999px;
-    background: var(--ov-track);
-    overflow: hidden;
-  }
-
-  .ov-bar span {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.75), var(--accent));
-    transform-origin: left center;
-    transition: transform var(--dur-med) var(--ease-out);
   }
 
   .ov-clock-right {
@@ -280,24 +251,9 @@
     gap: 5px;
   }
 
-  .ov-pstate {
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 5px;
-    background: var(--ov-surface);
-    border: 1px solid var(--ov-border);
-    color: var(--text-2);
-  }
-
-  .ov-throttle {
-    font-size: 9.5px;
-    font-weight: 600;
-    padding: 1px 5px;
-    border-radius: 5px;
-    background: rgb(255 181 71 / 0.16);
-    border: 1px solid rgb(255 181 71 / 0.4);
-    color: var(--warning);
+  .ov-mini-badge {
+    height: 18px;
+    padding: 0 6px;
+    font-size: 10px;
   }
 </style>

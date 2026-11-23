@@ -1,15 +1,5 @@
 <script lang="ts">
-  import {
-    Check,
-    Cpu,
-    Fan,
-    Flame,
-    Lock,
-    RotateCcw,
-    ShieldAlert,
-    X,
-    Zap,
-  } from '@lucide/svelte'
+  import { Check, Lock, RotateCcw, ShieldAlert, X } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import ControlRenderer from '../components/ControlRenderer.svelte'
   import Modal from '../components/Modal.svelte'
@@ -55,7 +45,6 @@
 
   async function handleControlChange(control: Control, value: Json) {
     if (control.requiresPrivilege) {
-      // Stage privileged changes for explicit confirm-on-apply
       if (JSON.stringify(value) === JSON.stringify(control.value)) {
         const next = { ...pending }
         delete next[control.id]
@@ -66,7 +55,6 @@
       return
     }
 
-    // Live unprivileged control: optimistic apply on release
     const prev = controls
     controls = controls.map((c) => (c.id === control.id ? { ...c, value } : c))
     try {
@@ -90,7 +78,7 @@
       controls = await api.gpuControls(app.selectedGpuIndex)
       pending = {}
       confirmOpen = false
-      toasts.success(`Applied ${pendingList.length} GPU tuning change${pendingList.length > 1 ? 's' : ''}`)
+      toasts.success(`Applied ${pendingList.length} tuning change${pendingList.length > 1 ? 's' : ''}`)
     } catch (e) {
       controls = snapshot
       confirmOpen = false
@@ -119,47 +107,35 @@
     <div>
       <h1 class="page-title">GPU Tuning</h1>
       <p class="page-subtitle">
-        Power limits, clock offsets, and fan control for {app.selectedGpu?.name ?? 'your GPU'}. Controls marked with a lock require root authorization on apply.
+        Power limits, clock offsets, and fan control for {app.selectedGpu?.name.replace(/^NVIDIA\s+/i, '') ?? 'your GPU'}.
       </p>
     </div>
 
-    <button type="button" class="btn" disabled={resetting} onclick={handleResetAll}>
+    <button type="button" class="btn btn--glass btn--sm pressable" disabled={resetting} onclick={handleResetAll}>
       <RotateCcw size={14} />
       <span>{resetting ? 'Resetting…' : 'Reset defaults'}</span>
     </button>
   </div>
 
-  <!-- Live Telemetry Strip -->
-  <section class="live-strip glass-card">
-    <div class="strip-item">
-      <span class="s-label"><Flame size={12} /> Temp</span>
-      <span class="s-val mono">{app.formatTemp(latest?.temperatureC)}</span>
-    </div>
-    <div class="strip-item">
-      <span class="s-label"><Zap size={12} /> Power</span>
-      <span class="s-val mono">
-        {latest?.powerDrawW != null ? `${Math.round(latest.powerDrawW)}W` : '—'}
-        <small>/ {latest?.powerLimitW ? `${Math.round(latest.powerLimitW)}W` : '—'}</small>
-      </span>
-    </div>
-    <div class="strip-item">
-      <span class="s-label"><Cpu size={12} /> Core Clock</span>
-      <span class="s-val mono">{latest?.clockGraphicsMhz ?? '—'} <small>MHz</small></span>
-    </div>
-    <div class="strip-item">
-      <span class="s-label"><Cpu size={12} /> Mem Clock</span>
-      <span class="s-val mono">{latest?.clockMemoryMhz ?? '—'} <small>MHz</small></span>
-    </div>
-    <div class="strip-item">
-      <span class="s-label"><Fan size={12} /> Fans</span>
-      <span class="s-val mono">
-        {latest?.fanSpeedPct?.length ? `${latest.fanSpeedPct[0]}%` : '0%'}
-      </span>
-    </div>
-  </section>
+  <!-- Quiet live readout strip -->
+  <div class="live-line mono">
+    <span><em class="faint">Temp</em> {app.formatTemp(latest?.temperatureC)}</span>
+    <span class="dot">·</span>
+    <span>
+      <em class="faint">Power</em>
+      {latest?.powerDrawW != null ? `${Math.round(latest.powerDrawW)}W` : '—'}
+      <span class="faint">/ {latest?.powerLimitW ? `${Math.round(latest.powerLimitW)}W` : '—'}</span>
+    </span>
+    <span class="dot">·</span>
+    <span><em class="faint">Core</em> {latest?.clockGraphicsMhz ?? '—'} MHz</span>
+    <span class="dot">·</span>
+    <span><em class="faint">Mem</em> {latest?.clockMemoryMhz ?? '—'} MHz</span>
+    <span class="dot">·</span>
+    <span><em class="faint">Fans</em> {latest?.fanSpeedPct?.length ? `${latest.fanSpeedPct[0]}%` : '0%'}</span>
+  </div>
 
   {#if loading}
-    <div class="glass-card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+    <div class="glass skel-panel">
       <Skeleton height="36px" />
       <Skeleton height="36px" />
       <Skeleton height="36px" />
@@ -173,27 +149,26 @@
     />
   {/if}
 
-  <!-- Floating Apply / Reset Bar for staged privileged edits -->
   {#if pendingList.length > 0}
-    <div class="apply-bar glass-card-strong">
+    <div class="apply-bar glass glass--thick">
       <div class="bar-left">
-        <span class="bar-lock"><Lock size={14} /></span>
-        <div>
+        <span class="bar-lock"><Lock size={15} /></span>
+        <div class="bar-text">
           <div class="bar-title">
             {pendingList.length} pending privileged change{pendingList.length > 1 ? 's' : ''}
           </div>
-          <div class="bar-sub">
+          <div class="caption bar-sub">
             {pendingList.map((p) => `${p.label}: ${p.to}`).join(' · ')}
           </div>
         </div>
       </div>
 
-      <div class="bar-actions">
-        <button type="button" class="btn btn-sm" onclick={() => (pending = {})}>
+      <div class="row">
+        <button type="button" class="btn btn--glass btn--sm pressable" onclick={() => (pending = {})}>
           <X size={13} />
           <span>Discard</span>
         </button>
-        <button type="button" class="btn btn-primary btn-sm" onclick={() => (confirmOpen = true)}>
+        <button type="button" class="btn btn--filled btn--sm pressable" onclick={() => (confirmOpen = true)}>
           <Check size={13} />
           <span>Apply changes</span>
         </button>
@@ -208,14 +183,14 @@
         <p>These hardware controls run through the <code>pkexec</code> helper and will prompt for administrator authentication.</p>
       </div>
 
-      <div class="diff-list">
+      <div class="list">
         {#each pendingList as item (item.id)}
-          <div class="diff-row">
-            <span class="diff-label">{item.label}</span>
+          <div class="list-row diff-row">
+            <span class="lbl">{item.label}</span>
             <span class="diff-val mono">
-              <span class="old">{item.from}</span>
-              <span class="arrow">→</span>
-              <span class="new">{item.to}</span>
+              <span class="faint">{item.from}</span>
+              <span class="faint">→</span>
+              <span class="new-val">{item.to}</span>
             </span>
           </div>
         {/each}
@@ -223,12 +198,12 @@
     </div>
 
     {#snippet actions()}
-      <button type="button" class="btn" disabled={applying} onclick={() => (confirmOpen = false)}>
+      <button type="button" class="btn btn--plain pressable" disabled={applying} onclick={() => (confirmOpen = false)}>
         Cancel
       </button>
-      <button type="button" class="btn btn-primary" disabled={applying} onclick={applyPending}>
-        <Lock size={13} />
-        <span>{applying ? 'Applying…' : 'Authenticate & Apply'}</span>
+      <button type="button" class="btn btn--filled pressable" disabled={applying} onclick={applyPending}>
+        <Lock size={14} />
+        <span>{applying ? 'Applying…' : 'Authenticate & apply'}</span>
       </button>
     {/snippet}
   </Modal>
@@ -236,52 +211,43 @@
 
 <style>
   .tuning-page {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    max-width: 820px;
+    margin: 0 auto;
+    display: grid;
+    gap: var(--s-4);
   }
 
   .tuning-page.has-bar {
     padding-bottom: 76px;
   }
 
-  .live-strip {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-    padding: 13px 16px;
-  }
-
-  .strip-item {
+  .live-line {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 0 8px;
-    border-right: 1px solid var(--divider);
-  }
-
-  .strip-item:last-child {
-    border-right: none;
-  }
-
-  .s-label {
-    display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-size: 11px;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-3);
+    padding: 10px var(--s-4);
+    border-radius: var(--r-lg);
+    background: var(--glass);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--glass-edge);
+    font-size: var(--t-caption);
+    color: var(--text-1);
+  }
+
+  .live-line em {
+    font-style: normal;
+    margin-right: 4px;
+  }
+
+  .live-line .dot {
     color: var(--text-3);
   }
 
-  .s-val {
-    font-size: 14.5px;
-    font-weight: 640;
-    color: var(--text);
-  }
-
-  .s-val small {
-    font-size: 11px;
-    font-weight: 450;
-    color: var(--text-2);
+  .skel-panel {
+    padding: var(--s-5);
+    display: grid;
+    gap: var(--s-3);
+    border-radius: var(--r-xl);
   }
 
   .apply-bar {
@@ -291,132 +257,73 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: var(--s-4);
     flex-wrap: wrap;
-    padding: 12px 16px;
-    background: var(--popover-bg);
-    border-color: rgb(var(--accent-rgb) / 0.42);
-    box-shadow:
-      0 1px 0 0 rgb(255 255 255 / 0.22) inset,
-      0 20px 44px -12px rgb(0 0 0 / 0.65);
-    animation: barSlide var(--dur-med) var(--ease-spring) both;
-  }
-
-  @keyframes barSlide {
-    from {
-      opacity: 0;
-      transform: translateY(16px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    padding: var(--s-3) var(--s-4);
+    border-radius: var(--r-lg);
+    animation: pageRise var(--dur-2) var(--spring) both;
   }
 
   .bar-left {
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: var(--s-3);
     min-width: 0;
   }
 
   .bar-lock {
     width: 32px;
     height: 32px;
-    border-radius: 9px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgb(255 184 77 / 0.16);
+    border-radius: var(--r-sm);
+    display: inline-grid;
+    place-items: center;
+    background: var(--warning-soft);
     color: var(--warning);
-    flex-shrink: 0;
+    flex: none;
   }
 
   .bar-title {
-    font-size: 13px;
-    font-weight: 630;
-    color: var(--text);
+    font-size: var(--t-callout);
+    font-weight: 600;
+    color: var(--text-1);
   }
 
   .bar-sub {
-    font-size: 11.5px;
-    color: var(--text-2);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 440px;
-  }
-
-  .bar-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    max-width: 420px;
   }
 
   .confirm-body {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    display: grid;
+    gap: var(--s-4);
   }
 
   .confirm-lead {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: var(--s-3);
     color: var(--text-2);
   }
 
-  .diff-list {
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--divider);
-    overflow: hidden;
-  }
-
   .diff-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 12px;
-    border-top: 1px solid var(--divider);
-    font-size: 12.5px;
+    min-height: 44px;
   }
 
-  .diff-row:first-child {
-    border-top: none;
-  }
-
-  .diff-label {
-    color: var(--text);
-    font-weight: 560;
+  .diff-row + .diff-row::before {
+    left: var(--s-3);
   }
 
   .diff-val {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    font-size: var(--t-caption);
   }
 
-  .diff-val .old {
-    color: var(--text-3);
-  }
-
-  .diff-val .arrow {
-    color: var(--text-3);
-  }
-
-  .diff-val .new {
-    color: var(--accent);
-    font-weight: 640;
-  }
-
-  @media (max-width: 820px) {
-    .live-strip {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .strip-item {
-      border-right: none;
-    }
+  .new-val {
+    color: var(--accent-text);
+    font-weight: 600;
   }
 </style>

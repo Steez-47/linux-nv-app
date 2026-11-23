@@ -31,13 +31,8 @@
     'gpu.memOffset',
   ])
 
-  let primaryControls = $derived(
-    controls.filter((c) => !c.advanced && (QUICK_IDS.has(c.id) || c.available)),
-  )
-
-  let extraControls = $derived(
-    controls.filter((c) => c.advanced || (!QUICK_IDS.has(c.id) && !c.available)),
-  )
+  let primaryControls = $derived(controls.filter((c) => !c.advanced && (QUICK_IDS.has(c.id) || c.available)))
+  let extraControls = $derived(controls.filter((c) => c.advanced || (!QUICK_IDS.has(c.id) && !c.available)))
 
   function groupControls(list: Control[]): [string, Control[]][] {
     const map = new Map<string, Control[]>()
@@ -83,15 +78,15 @@
 </script>
 
 <div class="ov-tab-pane">
-  <div class="ov-banner live">
-    <span class="ov-live-pulse"></span>
-    <div class="ov-banner-body">
+  <div class="banner tone-ok ov-banner">
+    <span class="ov-live-dot" aria-hidden="true"></span>
+    <div class="ov-b-body">
       <strong>Applies live{gpu ? ` · ${gpu.name.replace('NVIDIA GeForce ', '')}` : ''}</strong>
-      <span>Changes take effect immediately. Locked controls prompt for authorization.</span>
+      <p>Changes apply immediately. Locked controls prompt for authorization.</p>
     </div>
     <button
       type="button"
-      class="ov-mini-action ov-focusable"
+      class="btn btn--glass btn--sm pressable ov-mini-btn ov-focusable"
       disabled={resetting || controls.length === 0}
       onclick={resetDefaults}
       title="Reset GPU controls to default"
@@ -164,93 +159,66 @@
 
 <style>
   .ov-tab-pane {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 10px;
   }
 
-  .ov-banner.live {
-    display: flex;
-    align-items: center;
-    gap: 9px;
+  .ov-banner {
     padding: 8px 10px;
-    border-radius: 11px;
-    font-size: 11px;
-    line-height: 1.35;
-    border: 1px solid rgb(87 214 141 / 0.35);
-    background: rgb(87 214 141 / 0.10);
+    gap: 8px;
+    align-items: center;
   }
 
-  .ov-live-pulse {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--success);
-    box-shadow: 0 0 8px var(--success);
-    flex-shrink: 0;
-  }
-
-  .ov-banner-body {
+  .ov-b-body {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    color: var(--text-2);
   }
 
-  .ov-banner-body strong {
-    color: var(--text);
+  .ov-banner strong {
     font-size: 11.5px;
-    font-weight: 650;
   }
 
-  .ov-mini-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 8px;
-    border-radius: 8px;
-    border: 1px solid var(--ov-border);
-    background: var(--ov-surface);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 10.5px;
-    font-weight: 600;
-    cursor: pointer;
+  .ov-banner p {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .ov-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
     flex-shrink: 0;
-    transition: background var(--dur-fast) var(--ease-out);
   }
 
-  .ov-mini-action:hover:not(:disabled) {
-    background: var(--ov-surface-hover);
+  .ov-mini-btn {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
   }
 
   .ov-group {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 5px;
   }
 
   .ov-group-title {
     margin: 2px 2px 0;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    font-family: var(--font-body);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-3);
   }
 
   .ov-group-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 5px;
   }
 
   .ov-collapse-wrap {
-    margin-top: 2px;
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 8px;
   }
 
@@ -259,19 +227,17 @@
     align-items: center;
     justify-content: space-between;
     padding: 8px 10px;
-    border-radius: 11px;
-    border: 1px solid var(--ov-border);
-    background: var(--ov-surface-sunk);
+    border-radius: var(--r-md);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
     color: var(--text-2);
-    font-family: inherit;
-    font-size: 11.5px;
+    font-size: var(--t-caption);
     font-weight: 600;
-    cursor: pointer;
   }
 
   .ov-collapse-btn:hover {
-    background: var(--ov-surface);
-    color: var(--text);
+    background: var(--fill-2);
+    color: var(--text-1);
   }
 
   .ov-collapse-left {
@@ -282,7 +248,7 @@
 
   .ov-collapse-chev {
     display: inline-flex;
-    transition: transform var(--dur-fast) var(--ease-out);
+    transition: transform var(--dur-2) var(--spring);
   }
 
   .ov-collapse-chev.open {
@@ -290,18 +256,16 @@
   }
 
   .ov-collapse-body {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 10px;
   }
 
   .ov-empty {
     padding: 28px 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    display: grid;
+    justify-items: center;
     gap: 8px;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--t-caption);
   }
 </style>

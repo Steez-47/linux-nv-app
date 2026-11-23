@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Info, Lock, RotateCcw, SlidersHorizontal, Sparkles } from '@lucide/svelte'
+  import { Info, Lock, RotateCcw, SlidersHorizontal } from '@lucide/svelte'
   import type { Control, Json } from '../lib/types'
   import GlassSegmented from './GlassSegmented.svelte'
   import GlassSelect from './GlassSelect.svelte'
@@ -8,13 +8,9 @@
 
   interface Props {
     controls: Control[]
-    /** True on per-game profile views so inherited vs override + reset-to-inherit controls show */
     inheritable?: boolean
-    /** Optional set of control ids that have staged/unapplied edits (e.g. GPU Tuning privileged controls) */
     pendingIds?: Set<string>
-    /** Optional map of staged values overriding control.value visually */
     pendingValues?: Record<string, Json>
-    /** Optional override for live text input commit vs onChange */
     onchange: (control: Control, value: Json) => void
     onresetInherit?: (control: Control) => void
   }
@@ -68,13 +64,14 @@
   }
 </script>
 
-<div class="control-renderer">
+<!-- STZ 7.1.01 · SVP/SIV settings-pane list groups -->
+<div class="ctrl-sheet glass">
   {#if advancedCount > 0}
-    <div class="toolbar">
+    <div class="ctrl-bar">
       <button
         type="button"
-        class="adv-toggle"
-        class:active={showAdvanced}
+        class="btn btn--plain btn--sm pressable"
+        aria-pressed={showAdvanced}
         onclick={() => (showAdvanced = !showAdvanced)}
       >
         <SlidersHorizontal size={13} />
@@ -83,57 +80,50 @@
     </div>
   {/if}
 
-  {#each groups as [groupName, items], gIdx (groupName)}
-    <section class="group glass-card stagger-item" style="--i: {gIdx}">
-      <header class="group-header">
-        <h3>{groupName}</h3>
-      </header>
+  {#each groups as [groupName, items] (groupName)}
+    <section class="ctrl-group">
+      <h3 class="sec-heading">{groupName}</h3>
 
-      <div class="rows">
+      <div class="list nv-list ctrl-list">
         {#each items as c (c.id)}
           {@const val = effectiveValue(c)}
           {@const isPending = pendingIds?.has(c.id) ?? false}
           <div
-            class="row"
-            class:unavailable={!c.available}
-            class:pending={isPending}
+            class="list-row ctrl-row"
+            class:is-unavail={!c.available}
+            class:is-pending={isPending}
             title={!c.available && c.unavailableReason ? c.unavailableReason : undefined}
           >
-            <div class="meta">
-              <div class="label-line">
-                <span class="label">{c.label}</span>
+            <div class="lbl">
+              <div class="lbl-head">
+                <span>{c.label}</span>
 
                 {#if c.requiresPrivilege}
-                  <span class="badge badge-warning" title="Requires root authorization (pkexec)">
-                    <Lock size={10} />
+                  <span class="badge tone-warn" title="Requires administrator authorization (pkexec)">
+                    <Lock size={11} />
                     <span>Auth</span>
                   </span>
                 {/if}
 
                 {#if isPending}
-                  <span class="badge badge-accent">Pending</span>
+                  <span class="badge tone-info">Pending</span>
                 {/if}
 
                 {#if c.applyTiming === 'next-launch'}
-                  <span class="badge" title="Takes effect the next time the game launches">Next launch</span>
+                  <span class="badge" title="Takes effect next time the game launches">Next launch</span>
                 {:else if c.applyTiming === 'restart'}
                   <span class="badge" title="Restart the game to apply">Restart</span>
                 {/if}
 
                 {#if inheritable && c.available}
                   {#if c.inherited}
-                    <span class="badge badge-inherited" title="Inheriting value from Global DLSS Profile">
-                      Inherited
-                    </span>
+                    <span class="badge" title="Inherited from Global DLSS Profile">Inherited</span>
                   {:else}
-                    <span class="badge badge-accent">
-                      <Sparkles size={10} />
-                      <span>Override</span>
-                    </span>
+                    <span class="badge tone-info">Override</span>
                     {#if onresetInherit}
                       <button
                         type="button"
-                        class="inherit-reset"
+                        class="btn btn--plain btn--sm pressable reset-btn"
                         title="Reset to inherit from Global Profile"
                         onclick={() => onresetInherit?.(c)}
                       >
@@ -146,18 +136,18 @@
               </div>
 
               {#if c.description}
-                <p class="desc">{c.description}</p>
+                <small>{c.description}</small>
               {/if}
 
               {#if !c.available && c.unavailableReason}
-                <p class="unavail-reason">
+                <small class="unavail-note">
                   <Info size={12} />
                   <span>{c.unavailableReason}</span>
-                </p>
+                </small>
               {/if}
             </div>
 
-            <div class="widget">
+            <div class="ctrl-widget">
               {#if c.kind.type === 'toggle'}
                 <GlassToggle
                   checked={Boolean(val)}
@@ -198,7 +188,7 @@
               {:else if c.kind.type === 'text'}
                 <input
                   type="text"
-                  class="glass-input text-ctrl mono"
+                  class="input input--plain text-ctrl mono"
                   placeholder={c.kind.placeholder ?? ''}
                   disabled={!c.available}
                   aria-label={c.label}
@@ -224,189 +214,90 @@
 </div>
 
 <style>
-  .control-renderer {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+  .ctrl-sheet {
+    padding: var(--s-5);
+    border-radius: var(--r-xl);
+    display: grid;
+    gap: var(--s-4);
   }
 
-  .toolbar {
+  .ctrl-bar {
     display: flex;
     justify-content: flex-end;
-    margin-bottom: -4px;
+    margin-bottom: calc(var(--s-3) * -1);
   }
 
-  .adv-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 11px;
-    border-radius: 999px;
-    border: 1px solid var(--glass-border);
-    background: var(--surface-pill);
-    color: var(--text-2);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 550;
-    cursor: pointer;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
-  }
-
-  .adv-toggle:hover {
-    background: var(--glass-bg-hover);
-    color: var(--text);
-  }
-
-  .adv-toggle.active {
-    background: rgb(var(--accent-rgb) / 0.14);
-    border-color: rgb(var(--accent-rgb) / 0.35);
-    color: var(--text);
-  }
-
-  .group {
-    padding: 0;
+  .ctrl-group {
+    display: grid;
+    gap: 2px;
+    position: relative;
     z-index: 1;
   }
 
-  .group:has(:global(.glass-select.open)),
-  .group:focus-within {
-    z-index: 25;
+  .ctrl-group:has(:global(.nv-select.is-open)),
+  .ctrl-group:focus-within {
+    z-index: 20;
   }
 
-  .group-header {
-    padding: 13px 18px 9px;
-    border-bottom: 1px solid var(--divider);
+  .ctrl-list {
+    overflow: visible;
   }
 
-  .group-header h3 {
-    font-size: 11.5px;
-    font-weight: 660;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: var(--text-2);
+  .ctrl-row.is-pending {
+    background: var(--accent-soft);
   }
 
-  .rows {
-    display: flex;
-    flex-direction: column;
+  .ctrl-row.is-unavail {
+    opacity: 0.56;
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 13px 18px;
-    border-bottom: 1px solid var(--divider);
-    transition: background var(--dur-fast) var(--ease-out);
-  }
-
-  .row:last-child {
-    border-bottom: none;
-  }
-
-  .row:hover:not(.unavailable) {
-    background: var(--surface-subtle);
-  }
-
-  .row.pending {
-    background: rgb(var(--accent-rgb) / 0.06);
-  }
-
-  .row.unavailable {
-    opacity: 0.62;
-  }
-
-  .meta {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .label-line {
+  .lbl-head {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
   }
 
-  .label {
-    font-size: 13.5px;
-    font-weight: 560;
-    color: var(--text);
-    letter-spacing: -0.005em;
+  .lbl-head .badge {
+    height: 20px;
+    padding: 0 8px;
+    font-size: 11px;
   }
 
-  .desc {
-    font-size: 12px;
-    color: var(--text-2);
-    line-height: 1.4;
-    max-width: 540px;
+  .reset-btn {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
   }
 
-  .unavail-reason {
+  .unavail-note {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    color: var(--warning) !important;
     margin-top: 2px;
-    font-size: 11.5px;
-    color: var(--warning);
   }
 
-  .badge-inherited {
-    color: var(--text-3);
-  }
-
-  .inherit-reset {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 7px;
-    border-radius: 999px;
-    border: 1px solid var(--divider);
-    background: transparent;
-    color: var(--text-2);
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 550;
-    cursor: pointer;
-    transition:
-      background var(--dur-fast),
-      color var(--dur-fast),
-      border-color var(--dur-fast);
-  }
-
-  .inherit-reset:hover {
-    background: var(--glass-bg-hover);
-    border-color: var(--glass-highlight);
-    color: var(--text);
-  }
-
-  .widget {
+  .ctrl-widget {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    flex-shrink: 0;
+    flex: none;
   }
 
   .text-ctrl {
-    width: 220px;
-    font-size: 12px;
+    width: 228px;
+    height: 36px;
+    font-size: var(--t-caption);
   }
 
-  @media (max-width: 820px) {
-    .row {
+  @media (max-width: 780px) {
+    .ctrl-row {
       flex-direction: column;
       align-items: stretch;
-      gap: 10px;
     }
 
-    .widget {
+    .ctrl-widget {
       justify-content: flex-start;
     }
   }

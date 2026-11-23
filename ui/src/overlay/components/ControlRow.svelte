@@ -33,7 +33,7 @@
     clearTimeout(pulseTimer)
     queueMicrotask(() => {
       pulse = true
-      pulseTimer = setTimeout(() => (pulse = false), 450)
+      pulseTimer = setTimeout(() => (pulse = false), 420)
     })
   }
 
@@ -112,7 +112,9 @@
     return (
       control.kind.options.find(
         (o) => JSON.stringify(o.value) === JSON.stringify(effectiveValue),
-      ) ?? control.kind.options[0] ?? null
+      ) ??
+      control.kind.options[0] ??
+      null
     )
   })
 
@@ -135,7 +137,6 @@
 <div
   class="ov-control-row"
   class:unavailable={!control.available}
-  class:is-toggle={control.kind.type === 'toggle'}
   class:ov-value-pulse={pulse}
   role="group"
   aria-label={control.label}
@@ -149,20 +150,20 @@
         <span class="ov-ctl-label">{control.label}</span>
 
         {#if control.requiresPrivilege}
-          <span class="ov-badge lock" title="Requires administrator authorization">
+          <span class="badge tone-warn ov-mini-b" title="Requires administrator authorization">
             <OverlayIcon name="lock" size={10} />
           </span>
         {/if}
 
         {#if showInheritedBadge}
           {#if control.inherited}
-            <span class="ov-badge inherited" title="Inherited from Global profile">Global</span>
+            <span class="badge ov-mini-b" title="Inherited from Global profile">Global</span>
           {:else}
-            <span class="ov-badge override" title="Overridden for this game">Override</span>
+            <span class="badge tone-info ov-mini-b" title="Overridden for this game">Override</span>
             {#if onReset}
               <button
                 type="button"
-                class="ov-reset-mini ov-focusable"
+                class="ov-reset-mini pressable ov-focusable"
                 onclick={(e) => {
                   e.stopPropagation()
                   triggerPulse()
@@ -194,16 +195,15 @@
         aria-checked={Boolean(effectiveValue)}
         aria-label={control.label}
         disabled={!control.available || busy}
-        class="ov-switch ov-focusable"
-        class:on={Boolean(effectiveValue)}
+        class="switch ov-sw ov-focusable"
         onclick={() => commit(!Boolean(effectiveValue))}
       >
-        <span class="ov-switch-thumb"></span>
+        <span class="knob"></span>
       </button>
     {:else if control.kind.type === 'slider'}
-      <div class="ov-val-bubble mono">
+      <span class="ov-val-out mono">
         {effectiveValue ?? control.kind.min}{#if control.kind.unit}<small>{control.kind.unit}</small>{/if}
-      </div>
+      </span>
     {/if}
   </div>
 
@@ -217,7 +217,7 @@
     <div class="ov-slider-row">
       <button
         type="button"
-        class="ov-step-btn ov-focusable"
+        class="ov-step-btn pressable ov-focusable"
         disabled={!control.available || busy}
         onclick={() => stepSlider(-1)}
         aria-label="Decrease {control.label}"
@@ -225,27 +225,25 @@
         <OverlayIcon name="minus" size={11} />
       </button>
 
-      <div class="ov-slider-track-wrap">
-        <div class="ov-slider-fill" style:width="{sliderPct}%"></div>
-        <input
-          type="range"
-          min={kind.min}
-          max={kind.max}
-          step={kind.step}
-          value={Number(effectiveValue ?? kind.min)}
-          disabled={!control.available || busy}
-          aria-label={control.label}
-          class="ov-range"
-          oninput={(e) => {
-            const v = Number((e.currentTarget as HTMLInputElement).value)
-            commit(v)
-          }}
-        />
-      </div>
+      <input
+        type="range"
+        min={kind.min}
+        max={kind.max}
+        step={kind.step}
+        value={Number(effectiveValue ?? kind.min)}
+        disabled={!control.available || busy}
+        aria-label={control.label}
+        class="ov-range"
+        style="--val: {sliderPct}%"
+        oninput={(e) => {
+          const v = Number((e.currentTarget as HTMLInputElement).value)
+          commit(v)
+        }}
+      />
 
       <button
         type="button"
-        class="ov-step-btn ov-focusable"
+        class="ov-step-btn pressable ov-focusable"
         disabled={!control.available || busy}
         onclick={() => stepSlider(1)}
         aria-label="Increase {control.label}"
@@ -277,7 +275,7 @@
       <div class="ov-select-wrap">
         <button
           type="button"
-          class="ov-select-trigger ov-focusable"
+          class="select-trigger ov-sel-trig ov-focusable"
           disabled={!control.available || busy}
           aria-expanded={dropdownOpen}
           onclick={() => (dropdownOpen = !dropdownOpen)}
@@ -325,12 +323,12 @@
         bind:value={textDraft}
         placeholder={control.kind.placeholder ?? ''}
         disabled={!control.available || busy}
-        class="ov-text-input ov-focusable"
+        class="input input--plain ov-text-input mono ov-focusable"
         aria-label={control.label}
       />
       <button
         type="button"
-        class="ov-apply-btn ov-focusable"
+        class="btn btn--tinted btn--sm pressable ov-focusable"
         disabled={!control.available || busy}
         onclick={() => commit(textDraft)}
       >
@@ -343,26 +341,20 @@
 <style>
   .ov-control-row {
     padding: 9px 10px;
-    border-radius: 12px;
-    background: var(--ov-surface);
-    border: 1px solid var(--ov-border);
-    display: flex;
-    flex-direction: column;
+    border-radius: var(--r-md);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
+    display: grid;
     gap: 7px;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-spring),
-      box-shadow var(--dur-fast) var(--ease-out);
+    transition: background-color var(--dur-1) var(--ease-out);
   }
 
   .ov-control-row:hover:not(.unavailable) {
-    background: var(--ov-surface-hover);
-    border-color: var(--ov-border-strong);
+    background: var(--fill-2);
   }
 
   .ov-control-row.unavailable {
-    opacity: 0.56;
+    opacity: 0.55;
   }
 
   .ov-ctl-head {
@@ -385,151 +377,87 @@
   }
 
   .ov-ctl-label {
-    font-size: 12.5px;
+    font-size: var(--t-caption);
     font-weight: 600;
-    color: var(--text);
-    text-shadow: var(--ov-text-shadow);
+    color: var(--text-1);
   }
 
   .ov-ctl-desc {
     margin: 2px 0 0;
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.35;
     color: var(--text-2);
   }
 
-  .ov-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 9.5px;
-    font-weight: 650;
-    padding: 1px 5px;
-    border-radius: 999px;
-    border: 1px solid var(--ov-border);
-  }
-
-  .ov-badge.lock {
-    color: var(--warning);
-    background: rgb(255 181 71 / 0.14);
-    border-color: rgb(255 181 71 / 0.35);
-    padding: 2px 4px;
-  }
-
-  .ov-badge.inherited {
-    color: var(--text-2);
-    background: var(--ov-surface-sunk);
-  }
-
-  .ov-badge.override {
-    color: var(--accent);
-    background: rgb(var(--accent-rgb) / 0.16);
-    border-color: rgb(var(--accent-rgb) / 0.45);
+  .ov-mini-b {
+    height: 18px;
+    padding: 0 6px;
+    font-size: 10px;
   }
 
   .ov-reset-mini {
     width: 18px;
     height: 18px;
-    border-radius: 999px;
-    border: 1px solid var(--ov-border);
-    background: var(--ov-surface-sunk);
+    border-radius: 50%;
+    background: var(--fill-2);
     color: var(--text-2);
     display: grid;
     place-items: center;
-    cursor: pointer;
-    padding: 0;
-    transition:
-      color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-spring);
   }
 
   .ov-reset-mini:hover {
-    color: var(--text);
-    border-color: rgb(var(--accent-rgb) / 0.6);
-  }
-
-  .ov-reset-mini:active {
-    transform: rotate(-35deg) scale(0.9);
+    color: var(--text-1);
   }
 
   :global(.ov-busy-ico) {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
-  /* Toggle switch */
-  .ov-switch {
-    position: relative;
-    width: 38px;
-    height: 22px;
-    border-radius: 999px;
-    border: 1px solid var(--ov-border-strong);
-    background: var(--ov-surface-sunk);
-    padding: 2px;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-spring);
+  /* Compact Steez switch */
+  .ov-sw {
+    width: 40px;
+    height: 24px;
   }
 
-  .ov-switch:active:not(:disabled) {
-    transform: scale(0.94);
+  .ov-sw .knob {
+    width: 20px;
+    height: 20px;
   }
 
-  .ov-switch.on {
-    background: var(--accent);
-    border-color: rgb(var(--accent-rgb) / 0.9);
-    box-shadow: 0 0 12px rgb(var(--accent-rgb) / 0.42);
-  }
-
-  .ov-switch-thumb {
-    display: block;
-    width: 16px;
-    height: 16px;
-    border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
-    transition: transform var(--dur-med) var(--ease-spring);
-  }
-
-  .ov-switch.on .ov-switch-thumb {
+  .ov-sw[aria-checked='true'] .knob {
     transform: translateX(16px);
   }
 
-  /* Value bubble for slider */
-  .ov-val-bubble {
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 8px;
-    background: rgb(var(--accent-rgb) / 0.16);
-    border: 1px solid rgb(var(--accent-rgb) / 0.38);
-    color: var(--text);
+  .ov-sw:active .knob {
+    width: 24px;
+  }
+
+  .ov-sw[aria-checked='true']:active .knob {
+    transform: translateX(12px);
+  }
+
+  .ov-val-out {
+    font-size: var(--t-caption);
+    font-weight: 600;
+    color: var(--text-1);
     white-space: nowrap;
-    flex-shrink: 0;
   }
 
-  .ov-control-row.unavailable .ov-val-bubble {
-    background: var(--ov-surface-sunk);
-    border-color: var(--ov-border);
-    color: var(--text-2);
-  }
-
-  .ov-val-bubble small {
+  .ov-val-out small {
     margin-left: 2px;
     font-size: 10px;
     color: var(--text-2);
-    font-weight: 500;
+    font-weight: 400;
   }
 
-  .mono {
-    font-family: var(--font-mono);
+  .ov-unavailable-msg {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--warning);
   }
 
-  /* Slider row */
   .ov-slider-row {
     display: flex;
     align-items: center;
@@ -539,163 +467,80 @@
   .ov-step-btn {
     width: 22px;
     height: 22px;
-    border-radius: 7px;
-    border: 1px solid var(--ov-border);
-    background: var(--ov-surface-sunk);
+    border-radius: var(--r-xs);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
     color: var(--text-2);
     display: grid;
     place-items: center;
-    cursor: pointer;
     flex-shrink: 0;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-spring);
   }
 
   .ov-step-btn:hover:not(:disabled) {
-    background: var(--ov-surface-hover);
-    color: var(--text);
-  }
-
-  .ov-step-btn:active:not(:disabled) {
-    transform: scale(0.9);
-  }
-
-  .ov-slider-track-wrap {
-    position: relative;
-    flex: 1;
-    height: 18px;
-    display: flex;
-    align-items: center;
-  }
-
-  .ov-slider-track-wrap::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 5px;
-    border-radius: 999px;
-    background: var(--ov-track);
-  }
-
-  .ov-slider-fill {
-    position: absolute;
-    left: 0;
-    height: 5px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.75), var(--accent));
-    box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.45);
-    pointer-events: none;
+    background: var(--fill-2);
+    color: var(--text-1);
   }
 
   .ov-range {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    margin: 0;
-    appearance: none;
-    -webkit-appearance: none;
-    background: transparent;
-    cursor: pointer;
-    height: 18px;
-  }
-
-  .ov-range:focus {
-    outline: none;
+    flex: 1;
+    height: 20px;
   }
 
   .ov-range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 999px;
-    background: #fff;
-    border: 2px solid var(--accent);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
-    transition: transform var(--dur-fast) var(--ease-spring);
-  }
-
-  .ov-range::-webkit-slider-thumb:hover {
-    transform: scale(1.15);
+    width: 16px;
+    height: 16px;
+    margin-top: -5px;
   }
 
   .ov-range::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    border-radius: 999px;
-    background: #fff;
-    border: 2px solid var(--accent);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+    width: 16px;
+    height: 16px;
   }
 
-  /* Segmented select */
   .ov-seg-group {
     display: flex;
-    gap: 4px;
+    gap: 2px;
     padding: 3px;
-    border-radius: 9px;
-    background: var(--ov-surface-sunk);
-    border: 1px solid var(--ov-border);
+    border-radius: var(--r-sm);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
   }
 
   .ov-seg-btn {
     flex: 1;
     min-width: 0;
-    padding: 5px 6px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    background: transparent;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: calc(var(--r-sm) - 3px);
     color: var(--text-2);
-    font-family: inherit;
     font-size: 11px;
     font-weight: 600;
-    cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
+    transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
   }
 
   .ov-seg-btn:hover:not(:disabled) {
-    color: var(--text);
+    color: var(--text-1);
   }
 
   .ov-seg-btn.active {
-    background: rgb(var(--accent-rgb) / 0.2);
-    border-color: rgb(var(--accent-rgb) / 0.48);
-    color: var(--text);
+    background: var(--thumb);
+    color: var(--text-1);
+    box-shadow: var(--shadow-1), inset 0 0 0 var(--stroke-w) var(--glass-rim);
   }
 
-  /* Dropdown select */
   .ov-select-wrap {
     position: relative;
   }
 
-  .ov-select-trigger {
-    width: 100%;
-    display: flex;
-    align-items: center;
+  .ov-sel-trig {
+    height: 32px;
+    padding: 0 10px;
+    font-size: var(--t-caption);
+    font-weight: 500;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
-    border-radius: 9px;
-    border: 1px solid var(--ov-border);
-    background: var(--ov-surface-sunk);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 11.5px;
-    font-weight: 550;
-    cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-out);
-  }
-
-  .ov-select-trigger:hover:not(:disabled) {
-    border-color: var(--ov-border-strong);
   }
 
   .ov-select-val {
@@ -707,7 +552,7 @@
   .ov-select-chev {
     display: inline-flex;
     color: var(--text-2);
-    transition: transform var(--dur-fast) var(--ease-out);
+    transition: transform var(--dur-2) var(--spring);
   }
 
   .ov-select-chev.open {
@@ -717,12 +562,10 @@
   .ov-select-menu {
     margin-top: 4px;
     padding: 4px;
-    border-radius: 10px;
-    background: var(--ov-panel-bg);
-    border: 1px solid var(--ov-border-strong);
-    box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
-    display: flex;
-    flex-direction: column;
+    border-radius: var(--r-md);
+    background: var(--glass-thick);
+    box-shadow: var(--shadow-3), inset 0 0 0 var(--stroke-w) var(--glass-rim);
+    display: grid;
     gap: 2px;
     max-height: 180px;
     overflow-y: auto;
@@ -734,42 +577,37 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 8px;
-    border-radius: 7px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text);
+    border-radius: var(--r-sm);
+    color: var(--text-1);
     text-align: left;
-    font-family: inherit;
-    font-size: 11.5px;
-    cursor: pointer;
+    font-size: var(--t-caption);
+    transition: background-color var(--dur-1) var(--ease-out);
   }
 
   .ov-select-opt:hover {
-    background: var(--ov-surface-hover);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 
   .ov-select-opt.active {
-    background: rgb(var(--accent-rgb) / 0.16);
-    border-color: rgb(var(--accent-rgb) / 0.4);
+    background: var(--accent-soft);
+    color: var(--accent-text);
   }
 
   .ov-select-opt-text {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     min-width: 0;
   }
 
   .ov-select-opt-text small {
     font-size: 10px;
-    color: var(--text-2);
+    opacity: 0.78;
   }
 
   :global(.ov-opt-check) {
-    color: var(--accent);
     flex-shrink: 0;
   }
 
-  /* Text input */
   .ov-text-row {
     display: flex;
     gap: 6px;
@@ -778,35 +616,8 @@
   .ov-text-input {
     flex: 1;
     min-width: 0;
-    padding: 6px 9px;
-    border-radius: 8px;
-    border: 1px solid var(--ov-border);
-    background: var(--ov-surface-sunk);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-
-  .ov-apply-btn {
+    height: 32px;
     padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid rgb(var(--accent-rgb) / 0.5);
-    background: rgb(var(--accent-rgb) / 0.2);
-    color: var(--text);
-    font-family: inherit;
     font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .ov-unavailable-msg {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 10.5px;
-    color: var(--text-2);
-    padding: 3px 6px;
-    border-radius: 7px;
-    background: var(--ov-surface-sunk);
   }
 </style>

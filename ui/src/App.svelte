@@ -1,21 +1,21 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import Sidebar from './components/Sidebar.svelte'
+  import SettingsModal from './components/SettingsModal.svelte'
   import TitleBar from './components/TitleBar.svelte'
   import ToastHost from './components/ToastHost.svelte'
-  import { app } from './lib/stores/app.svelte'
+  import { app, type NavPage } from './lib/stores/app.svelte'
   import { telemetry } from './lib/stores/telemetry.svelte'
   import Dashboard from './pages/Dashboard.svelte'
   import DlssGlobal from './pages/DlssGlobal.svelte'
   import Games from './pages/Games.svelte'
   import GpuTuning from './pages/GpuTuning.svelte'
   import Overlay from './pages/Overlay.svelte'
-  import Settings from './pages/Settings.svelte'
 
   let scrollEl = $state<HTMLElement | null>(null)
 
+  const SHORTCUT_PAGES: NavPage[] = ['dashboard', 'games', 'dlss-global', 'gpu-tuning', 'overlay']
+
   onMount(async () => {
-    // Independent: a failure in one must never block the other (e.g. live telemetry).
     await Promise.allSettled([app.init(), telemetry.start(0)])
   })
 
@@ -29,143 +29,85 @@
     void app.route.gameId
     scrollEl?.scrollTo({ top: 0 })
   })
+
+  function onKeyDown(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+      e.preventDefault()
+      if (app.settingsOpen) app.closeSettings()
+      else app.openSettings()
+      return
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      const idx = Number(e.key) - 1
+      if (idx >= 0 && idx < SHORTCUT_PAGES.length) {
+        e.preventDefault()
+        app.navigate(SHORTCUT_PAGES[idx])
+      }
+    }
+  }
 </script>
 
-<div class="window-shell">
-  <!-- Ambient refractive gradient orbs behind glass surfaces -->
-  <div class="ambient-layer" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-  </div>
+<svelte:window onkeydown={onKeyDown} />
 
+<!-- STZ 0.1.03 · Wallpaper behind glass chrome (matching SVP / SIV) -->
+<div class="wallpaper" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
+
+<div class="shell">
   <TitleBar />
 
-  <div class="workspace">
-    <Sidebar />
+  <main bind:this={scrollEl} class="stage-scroll nv-scroll">
+    <div class="stage-inner">
+      {#if app.route.page === 'dashboard'}
+        <Dashboard />
+      {:else if app.route.page === 'games'}
+        <Games />
+      {:else if app.route.page === 'dlss-global'}
+        <DlssGlobal />
+      {:else if app.route.page === 'gpu-tuning'}
+        <GpuTuning />
+      {:else if app.route.page === 'overlay'}
+        <Overlay />
+      {/if}
+    </div>
+  </main>
 
-    <main bind:this={scrollEl} class="content">
-      <div class="content-inner">
-        {#if app.route.page === 'dashboard'}
-          <Dashboard />
-        {:else if app.route.page === 'games'}
-          <Games />
-        {:else if app.route.page === 'dlss-global'}
-          <DlssGlobal />
-        {:else if app.route.page === 'gpu-tuning'}
-          <GpuTuning />
-        {:else if app.route.page === 'overlay'}
-          <Overlay />
-        {:else if app.route.page === 'settings'}
-          <Settings />
-        {/if}
-      </div>
-    </main>
-  </div>
-
+  <SettingsModal />
   <ToastHost />
 </div>
 
 <style>
-  .window-shell {
+  .shell {
     position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: var(--bg-gradient);
-    border: 1px solid var(--window-border);
-    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.14) inset;
   }
 
-  .ambient-layer {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 0;
-    contain: strict;
-  }
-
-  .blob {
-    position: absolute;
-    border-radius: 50%;
-    opacity: 0.72;
-  }
-
-  .blob-1 {
-    width: 640px;
-    height: 640px;
-    top: -220px;
-    left: -160px;
-    background: radial-gradient(
-      circle,
-      rgb(var(--accent-rgb) / 0.28) 0%,
-      rgb(var(--accent-rgb) / 0.11) 36%,
-      transparent 70%
-    );
-  }
-
-  .blob-2 {
-    width: 600px;
-    height: 600px;
-    top: -20px;
-    right: -190px;
-    background: radial-gradient(
-      circle,
-      rgb(76 138 255 / 0.22) 0%,
-      rgb(76 138 255 / 0.08) 38%,
-      transparent 70%
-    );
-  }
-
-  .blob-3 {
-    width: 660px;
-    height: 540px;
-    bottom: -230px;
-    left: 28%;
-    background: radial-gradient(
-      circle,
-      rgb(146 96 255 / 0.18) 0%,
-      rgb(146 96 255 / 0.06) 38%,
-      transparent 70%
-    );
-  }
-
-  :root[data-theme="light"] .blob {
-    opacity: 0.85;
-  }
-
-  :root[data-reduce-transparency="true"] .ambient-layer {
-    display: none;
-  }
-
-  .workspace {
-    position: relative;
-    z-index: 1;
+  .stage-scroll {
     flex: 1;
     min-height: 0;
-    display: flex;
-  }
-
-  .content {
-    flex: 1;
-    min-width: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 22px 26px 32px;
+    padding: var(--s-5) var(--s-6) var(--s-10);
   }
 
-  .content-inner {
-    max-width: 1080px;
+  .stage-inner {
+    max-width: 980px;
     margin: 0 auto;
     width: 100%;
   }
 
-  @media (max-width: 980px) {
-    .content {
-      padding: 18px 18px 28px;
+  @media (max-width: 820px) {
+    .stage-scroll {
+      padding: var(--s-4) var(--s-4) var(--s-8);
     }
   }
 </style>

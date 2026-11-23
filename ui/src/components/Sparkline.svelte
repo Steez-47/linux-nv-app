@@ -16,14 +16,18 @@
     height = 84,
     color = 'var(--accent)',
     secondaryValues,
-    secondaryColor = 'var(--info)',
+    secondaryColor = 'var(--text-3)',
   }: Props = $props()
 
   const width = 320
   const padY = 8
   const uid = Math.random().toString(36).slice(2, 9)
 
-  function buildPath(data: number[], lo: number, hi: number): { line: string; area: string; last: { x: number; y: number } | null } {
+  function buildPath(
+    data: number[],
+    lo: number,
+    hi: number,
+  ): { line: string; area: string; last: { x: number; y: number } | null } {
     if (data.length === 0) return { line: '', area: '', last: null }
     const span = Math.max(1e-6, hi - lo)
     const count = Math.max(data.length, 2)
@@ -69,28 +73,33 @@
   <svg viewBox="0 0 {width} {height}" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id="spark-grad-{uid}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color={color} stop-opacity="0.34" />
+        <stop offset="0%" stop-color={color} stop-opacity="0.18" />
         <stop offset="100%" stop-color={color} stop-opacity="0.0" />
       </linearGradient>
     </defs>
 
-    <!-- Subtle horizontal reference grid -->
-    <line x1="0" y1={height * 0.25} x2={width} y2={height * 0.25} stroke="var(--divider)" stroke-dasharray="3 4" />
-    <line x1="0" y1={height * 0.5} x2={width} y2={height * 0.5} stroke="var(--divider)" stroke-dasharray="3 4" />
-    <line x1="0" y1={height * 0.75} x2={width} y2={height * 0.75} stroke="var(--divider)" stroke-dasharray="3 4" />
+    <line x1="0" y1={height * 0.25} x2={width} y2={height * 0.25} stroke="var(--hairline)" stroke-dasharray="2 4" />
+    <line x1="0" y1={height * 0.5} x2={width} y2={height * 0.5} stroke="var(--hairline)" stroke-dasharray="2 4" />
+    <line x1="0" y1={height * 0.75} x2={width} y2={height * 0.75} stroke="var(--hairline)" stroke-dasharray="2 4" />
 
     {#if secondary && secondary.line}
-      <path d={secondary.line} fill="none" stroke={secondaryColor} stroke-width="1.6" stroke-opacity="0.7" vector-effect="non-scaling-stroke" />
+      <path
+        d={secondary.line}
+        fill="none"
+        stroke={secondaryColor}
+        stroke-width="1.5"
+        stroke-opacity="0.65"
+        vector-effect="non-scaling-stroke"
+      />
     {/if}
 
     {#if primary.area}
       <path d={primary.area} fill="url(#spark-grad-{uid})" />
-      <path d={primary.line} fill="none" stroke={color} stroke-width="2" vector-effect="non-scaling-stroke" />
+      <path d={primary.line} fill="none" stroke={color} stroke-width="1.8" vector-effect="non-scaling-stroke" />
     {/if}
 
     {#if primary.last}
-      <circle cx={primary.last.x} cy={primary.last.y} r="6" fill={color} fill-opacity="0.24" />
-      <circle cx={primary.last.x} cy={primary.last.y} r="3" fill={color} />
+      <circle cx={primary.last.x} cy={primary.last.y} r="2.75" fill={color} />
     {/if}
   </svg>
 </div>
@@ -100,7 +109,7 @@
     position: relative;
     width: 100%;
     overflow: hidden;
-    border-radius: var(--radius-xs);
+    border-radius: var(--r-sm);
     contain: strict;
   }
 

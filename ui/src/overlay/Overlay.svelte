@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { api, errorMessage, events, isTauri } from '../lib/api'
+  import { applyAppearance, STEEZ_THEMES } from '../lib/stores/app.svelte'
   import {
     GLOBAL_PROFILE_ID,
     type ActiveGame,
@@ -19,13 +20,13 @@
   import GpuTab from './components/GpuTab.svelte'
   import InfoTab from './components/InfoTab.svelte'
   import OverlayHeader from './components/OverlayHeader.svelte'
-  import OverlayIcon from './components/OverlayIcon.svelte'
   import TabBar, { type OverlayTab } from './components/TabBar.svelte'
   import TelemetryStrip from './components/TelemetryStrip.svelte'
   import ToastStack, { type ToastItem } from './components/ToastStack.svelte'
 
   const TAB_ORDER: OverlayTab[] = ['dlss', 'game', 'gpu', 'info']
   const MAX_HISTORY = 28
+  const THEME_IDS = new Set<string>([...STEEZ_THEMES.map((t) => t.id), 'light', 'dark', 'system'])
 
   function readDevParams() {
     if (isTauri || typeof window === 'undefined') {
@@ -41,8 +42,7 @@
     const tabRaw = p.get('tab') as OverlayTab | null
     const themeRaw = p.get('theme')
     const posRaw = p.get('pos')
-    const theme: ThemeMode | null =
-      themeRaw === 'light' || themeRaw === 'dark' || themeRaw === 'system' ? themeRaw : null
+    const theme: ThemeMode | null = themeRaw && THEME_IDS.has(themeRaw) ? (themeRaw as ThemeMode) : null
     const pos: OverlayPosition | null =
       posRaw === 'left' || posRaw === 'right' || posRaw === 'center' ? posRaw : null
     return {
@@ -93,29 +93,12 @@
     }, 3600)
   }
 
-  function hexToRgbTuple(hex: string): string | null {
-    const clean = hex.trim().replace(/^#/, '')
-    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null
-    const r = parseInt(clean.slice(0, 2), 16)
-    const g = parseInt(clean.slice(2, 4), 16)
-    const b = parseInt(clean.slice(4, 6), 16)
-    return `${r} ${g} ${b}`
-  }
-
   function applySettingsToRoot(s: AppSettings) {
-    const root = document.documentElement
-    const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false
-    const resolvedTheme = s.theme === 'system' ? (prefersLight ? 'light' : 'dark') : s.theme
-    root.dataset.theme = resolvedTheme
-    root.dataset.reduceTransparency = String(Boolean(s.reduceTransparency))
-    root.dataset.reduceMotion = String(Boolean(s.reduceMotion))
-    root.style.setProperty('--ov-opacity', String(Math.max(0.25, Math.min(1, s.overlayOpacity ?? 0.92))))
-
-    const rgb = hexToRgbTuple(s.accentColor)
-    if (rgb) {
-      root.style.setProperty('--accent', s.accentColor)
-      root.style.setProperty('--accent-rgb', rgb)
-    }
+    applyAppearance(s)
+    document.documentElement.style.setProperty(
+      '--ov-opacity',
+      String(Math.max(0.3, Math.min(1, s.overlayOpacity ?? 0.92))),
+    )
   }
 
   let position = $derived<OverlayPosition>(settings?.overlayPosition ?? 'right')
@@ -144,10 +127,7 @@
     }
     gameLoading = true
     try {
-      const [ctls, presets] = await Promise.all([
-        api.gameSettings(pid),
-        api.gamePresets(pid),
-      ])
+      const [ctls, presets] = await Promise.all([api.gameSettings(pid), api.gamePresets(pid)])
       gameControls = ctls
       gamePresets = presets
     } catch (e) {
@@ -228,20 +208,16 @@
 
   function moveRowFocus(dir: -1 | 1) {
     if (!panelEl) return
-    const items = Array.from(
-      panelEl.querySelectorAll<HTMLElement>('[data-nav-item="true"]'),
-    ).filter((el) => el.offsetParent !== null)
+    const items = Array.from(panelEl.querySelectorAll<HTMLElement>('[data-nav-item="true"]')).filter(
+      (el) => el.offsetParent !== null,
+    )
     if (items.length === 0) return
 
     const cur = document.activeElement as HTMLElement | null
     const curRow = cur?.closest<HTMLElement>('[data-nav-item="true"]') ?? null
     const idx = curRow ? items.indexOf(curRow) : -1
     const nextIdx =
-      idx < 0
-        ? dir > 0
-          ? 0
-          : items.length - 1
-        : (idx + dir + items.length) % items.length
+      idx < 0 ? (dir > 0 ? 0 : items.length - 1) : (idx + dir + items.length) % items.length
 
     const target = items[nextIdx]
     target.focus({ preventScroll: false })
@@ -250,8 +226,7 @@
 
   function handleWindowKeyDown(e: KeyboardEvent) {
     const inTextInput =
-      e.target instanceof HTMLInputElement &&
-      (e.target.type === 'text' || e.target.type === 'search')
+      e.target instanceof HTMLInputElement && (e.target.type === 'text' || e.target.type === 'search')
 
     if (!isTauri && e.altKey && (e.key === 'z' || e.key === 'Z')) {
       e.preventDefault()
@@ -346,20 +321,14 @@
             api.overlaySetVisible(true).catch(() => {})
           }
           const gameParam = params.get('game')
-          if (gameParam) {
-            selectedProfileId = gameParam
-          }
+          if (gameParam) selectedProfileId = gameParam
         }
 
         if (selectedProfileId === GLOBAL_PROFILE_ID && status.activeGame?.gameId) {
           selectedProfileId = status.activeGame.gameId
         }
 
-        await Promise.all([
-          loadProfile(selectedProfileId),
-          loadGameSettings(selectedProfileId),
-          loadGpuControls(),
-        ])
+        await Promise.all([loadProfile(selectedProfileId), loadGameSettings(selectedProfileId), loadGpuControls()])
       } catch (e) {
         pushToast('error', errorMessage(e))
       }
@@ -406,28 +375,19 @@
 
 <svelte:window onkeydown={handleWindowKeyDown} />
 
-<!-- Dev-only simulated game frame backdrop (never shown inside Tauri) -->
 {#if !isTauri}
   <div class="ov-dev-backdrop" aria-hidden="true">
-    <div class="ov-dev-sky"></div>
-    <div class="ov-dev-sun"></div>
-    <div class="ov-dev-grid"></div>
-    <div class="ov-dev-mountain m1"></div>
-    <div class="ov-dev-mountain m2"></div>
-    <div class="ov-dev-hud-sample top-left">
-      <span class="badge">MISSION: BLACKWATER RIDGE</span>
-      <strong>142 FPS · DX12 / VKD3D</strong>
+    <div class="wallpaper">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="blob b3"></div>
+      <div class="blob b4"></div>
     </div>
-    <div class="ov-dev-hud-sample bottom-left">
-      <div class="hp-bar"><span></span></div>
-      <small>AMMO 24 / 120 · STAMINA 92%</small>
-    </div>
-    <div class="ov-dev-crosshair">+</div>
 
     {#if !visible}
       <button
         type="button"
-        class="ov-dev-restore"
+        class="btn btn--glass btn--sm pressable ov-dev-restore"
         onclick={() => api.overlaySetVisible(true)}
       >
         Overlay hidden · Press Alt+Z or click to show
@@ -438,17 +398,21 @@
       <div class="ov-dev-bar">
         <button
           type="button"
+          class="btn btn--glass btn--sm pressable"
           onclick={() => {
             if (!settings) return
-            const next = { ...settings, theme: settings.theme === 'light' ? 'dark' : 'light' } as AppSettings
-            settings = next
-            applySettingsToRoot(next)
+            const ids = STEEZ_THEMES.map((t) => t.id)
+            const cur = ids.indexOf(settings.theme as any)
+            const nextTheme = ids[(cur + 1) % ids.length]
+            settings = { ...settings, theme: nextTheme }
+            applySettingsToRoot(settings)
           }}
         >
-          Theme: {settings?.theme ?? 'dark'}
+          Theme: {settings?.theme ?? 'noir'}
         </button>
         <button
           type="button"
+          class="btn btn--glass btn--sm pressable"
           onclick={() => {
             if (!settings) return
             const order: OverlayPosition[] = ['right', 'left', 'center']
@@ -463,7 +427,6 @@
   </div>
 {/if}
 
-<!-- Main transparent overlay stage -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
@@ -476,14 +439,12 @@
 >
   <aside
     bind:this={panelEl}
-    class="ov-panel"
+    class="ov-panel glass glass--thick"
     class:is-visible={visible}
     data-pos={position}
     aria-label="NV Control In-Game Overlay"
     aria-hidden={!visible}
   >
-    <div class="ov-specular-layer" aria-hidden="true"></div>
-
     <OverlayHeader
       {activeGame}
       {games}
@@ -552,119 +513,11 @@
 </div>
 
 <style>
-  /* Dev-only busy background so glass blur/contrast can be inspected over bright & dark areas */
   .ov-dev-backdrop {
     position: fixed;
     inset: 0;
     z-index: 0;
     overflow: hidden;
-    background: #101722;
-  }
-
-  .ov-dev-sky {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(circle at 72% 18%, #ffe79a 0%, #ff8b5e 22%, #6842c2 54%, #101829 88%),
-      linear-gradient(125deg, #00e5ff 0%, #ff3d81 50%, #0d1321 100%);
-    opacity: 0.92;
-  }
-
-  .ov-dev-sun {
-    position: absolute;
-    top: 8%;
-    right: 14%;
-    width: 150px;
-    height: 150px;
-    border-radius: 999px;
-    background: radial-gradient(circle, #fffbe0 0%, #ffd166 48%, transparent 72%);
-    filter: blur(2px);
-  }
-
-  .ov-dev-grid {
-    position: absolute;
-    left: -20%;
-    right: -20%;
-    bottom: -10%;
-    height: 55%;
-    background-image:
-      linear-gradient(rgb(0 255 200 / 0.28) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 80 180 / 0.25) 1px, transparent 1px);
-    background-size: 34px 34px;
-    transform: perspective(360px) rotateX(62deg);
-  }
-
-  .ov-dev-mountain {
-    position: absolute;
-    bottom: 26%;
-    width: 75%;
-    height: 220px;
-    background: linear-gradient(180deg, #2d1f4d 0%, #0e1320 100%);
-    clip-path: polygon(0% 100%, 28% 18%, 54% 62%, 78% 8%, 100% 100%);
-    opacity: 0.92;
-  }
-
-  .ov-dev-mountain.m1 {
-    left: -10%;
-  }
-
-  .ov-dev-mountain.m2 {
-    right: -12%;
-    background: linear-gradient(180deg, #1b365d 0%, #090d16 100%);
-    opacity: 0.85;
-  }
-
-  .ov-dev-hud-sample {
-    position: absolute;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background: rgb(0 0 0 / 0.45);
-    color: #fff;
-    font-size: 11px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .ov-dev-hud-sample.top-left {
-    top: 18px;
-    left: 18px;
-  }
-
-  .ov-dev-hud-sample.top-left .badge {
-    color: #ffd166;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-  }
-
-  .ov-dev-hud-sample.bottom-left {
-    bottom: 20px;
-    left: 18px;
-  }
-
-  .hp-bar {
-    width: 150px;
-    height: 7px;
-    background: rgb(255 255 255 / 0.2);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .hp-bar span {
-    display: block;
-    width: 78%;
-    height: 100%;
-    background: #57d68d;
-  }
-
-  .ov-dev-crosshair {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: 24px;
-    color: rgb(255 255 255 / 0.5);
-    pointer-events: none;
   }
 
   .ov-dev-restore {
@@ -672,15 +525,6 @@
     bottom: 18px;
     right: 18px;
     z-index: 2;
-    padding: 9px 14px;
-    border-radius: 999px;
-    border: 1px solid rgb(118 185 0 / 0.6);
-    background: rgb(15 20 26 / 0.88);
-    color: #fff;
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
   }
 
   .ov-dev-bar {
@@ -692,17 +536,6 @@
     gap: 6px;
   }
 
-  .ov-dev-bar button {
-    padding: 5px 10px;
-    border-radius: 8px;
-    border: 1px solid rgb(255 255 255 / 0.25);
-    background: rgb(12 16 22 / 0.85);
-    color: #fff;
-    font-size: 11px;
-    cursor: pointer;
-  }
-
-  /* Overlay stage */
   .ov-stage {
     position: fixed;
     inset: 0;
@@ -713,7 +546,6 @@
     justify-content: flex-end;
     background: transparent;
     pointer-events: none;
-    transition: background var(--dur-med) var(--ease-out);
   }
 
   .ov-stage.is-visible {
@@ -733,8 +565,6 @@
     align-items: center;
   }
 
-  /* Liquid glass HUD panel (translucent over transparent overlay window; avoids
-     expensive live backdrop-filter / filter:blur over running games) */
   .ov-panel {
     position: relative;
     width: min(400px, 100%);
@@ -744,50 +574,36 @@
     flex-direction: column;
     overflow: hidden;
     contain: layout paint;
-    border-radius: var(--radius-xl);
+    border-radius: var(--r-xl);
     background: var(--ov-panel-bg);
-    border: 1px solid var(--ov-border);
-    box-shadow: var(--ov-edge-glow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--shadow-4), inset 0 0 0 var(--stroke-w) var(--glass-edge);
 
     opacity: 0;
     pointer-events: none;
     transition:
-      opacity var(--dur-med) var(--ease-out),
-      transform var(--dur-med) var(--ease-spring);
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--spring);
   }
 
   .ov-panel[data-pos='right'] {
-    transform: translateX(28px) scale(0.985);
+    transform: translateX(24px) scale(0.985);
   }
 
   .ov-panel[data-pos='left'] {
-    transform: translateX(-28px) scale(0.985);
+    transform: translateX(-24px) scale(0.985);
   }
 
   .ov-panel[data-pos='center'] {
     height: min(696px, 100%);
-    transform: scale(0.92) translateY(10px);
+    transform: scale(0.94) translateY(8px);
   }
 
   .ov-panel.is-visible {
     opacity: 1;
-    transform: translateX(0) translateY(0) scale(1);
+    transform: none;
     pointer-events: auto;
-  }
-
-  /* Specular top liquid-glass highlight sheen */
-  .ov-specular-layer {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 110px;
-    background: var(--ov-specular);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .ov-panel > :not(.ov-specular-layer) {
-    position: relative;
-    z-index: 1;
   }
 
   .ov-content {

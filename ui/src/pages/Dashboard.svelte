@@ -1,18 +1,6 @@
 <script lang="ts">
-  import {
-    Activity,
-    AlertTriangle,
-    ArrowUpRight,
-    CheckCircle2,
-    Cpu,
-    Fan,
-    Flame,
-    Gamepad2,
-    MemoryStick,
-    Terminal,
-    Zap,
-  } from '@lucide/svelte'
-  import RingGauge from '../components/RingGauge.svelte'
+  import { ArrowUpRight, Cpu, Gamepad2 } from '@lucide/svelte'
+  import GlassSegmented from '../components/GlassSegmented.svelte'
   import Skeleton from '../components/Skeleton.svelte'
   import Sparkline from '../components/Sparkline.svelte'
   import { app } from '../lib/stores/app.svelte'
@@ -22,19 +10,33 @@
   const latest = $derived(telemetry.latest(app.selectedGpuIndex))
   const hist = $derived(telemetry.history(app.selectedGpuIndex))
 
-  const tempTone = $derived.by<'accent' | 'warning' | 'danger'>(() => {
+  const tempFrac = $derived(
+    latest?.temperatureC != null ? Math.max(0, Math.min(1, latest.temperatureC / 95)) : 0,
+  )
+  const tempColor = $derived.by(() => {
     const t = latest?.temperatureC ?? 0
-    if (t >= 83) return 'danger'
-    if (t >= 72) return 'warning'
-    return 'accent'
+    if (t >= 83) return 'var(--danger)'
+    if (t >= 72) return 'var(--warning)'
+    return 'var(--accent)'
   })
 
-  const vramUsedGb = $derived(latest?.memoryUsedMb != null ? (latest.memoryUsedMb / 1024).toFixed(1) : '—')
-  const vramTotalGb = $derived(
-    (latest?.memoryTotalMb ?? gpu?.memoryTotalMb) != null
-      ? (((latest?.memoryTotalMb ?? gpu?.memoryTotalMb) ?? 0) / 1024).toFixed(1)
-      : '—',
+  const loadFrac = $derived(
+    latest?.gpuUtilPct != null ? Math.max(0, Math.min(1, latest.gpuUtilPct / 100)) : 0,
   )
+
+  const powerLim = $derived(latest?.powerLimitW ?? gpu?.powerLimitDefaultW ?? 250)
+  const powerFrac = $derived(
+    latest?.powerDrawW != null && powerLim > 0 ? Math.max(0, Math.min(1, latest.powerDrawW / powerLim)) : 0,
+  )
+
+  const vramTotalMb = $derived(latest?.memoryTotalMb ?? gpu?.memoryTotalMb ?? 12288)
+  const vramFrac = $derived(
+    latest?.memoryUsedMb != null && vramTotalMb > 0
+      ? Math.max(0, Math.min(1, latest.memoryUsedMb / vramTotalMb))
+      : 0,
+  )
+  const vramUsedGb = $derived(latest?.memoryUsedMb != null ? (latest.memoryUsedMb / 1024).toFixed(1) : '—')
+  const vramTotalGb = $derived((vramTotalMb / 1024).toFixed(1))
 
   const utilSeries = $derived(hist.map((s) => s.gpuUtilPct ?? 0))
   const memUtilSeries = $derived(hist.map((s) => s.memUtilPct ?? 0))
@@ -47,647 +49,481 @@
   )
 </script>
 
-<div class="dashboard page-enter">
-  <!-- GPU Hero Card -->
-  <section class="hero glass-card-strong">
-    <div class="hero-glow" aria-hidden="true"></div>
-
+<div class="monitor page-enter">
+  <section class="glass monitor-sheet">
+    <!-- Hardware Header -->
     {#if !app.ready}
-      <div class="hero-skeleton">
-        <Skeleton width="280px" height="24px" />
+      <div class="sheet-pad stack">
+        <Skeleton width="280px" height="32px" />
         <Skeleton width="420px" height="14px" />
       </div>
     {:else if gpu}
-      <div class="hero-top">
-        <div class="hero-title-group">
-          <div class="hero-eyebrow">
-            <span class="badge badge-accent">
-              <Cpu size={11} />
-              <span>{gpu.architecture ?? 'NVIDIA GPU'}</span>
-            </span>
-            {#if latest?.pstate}
-              <span class="badge mono">{latest.pstate}</span>
-            {/if}
-            {#if latest?.pcieGenCurrent && latest?.pcieWidthCurrent}
-              <span class="badge mono">PCIe {latest.pcieGenCurrent}.0 ×{latest.pcieWidthCurrent}</span>
-            {/if}
-          </div>
-
-          <h1 class="gpu-name">{gpu.name}</h1>
-
-          <div class="hero-specs mono">
+      <header class="hw-head sheet-pad">
+        <div class="hw-id">
+          <h1>{gpu.name.replace(/^NVIDIA\s+/i, '')}</h1>
+          <p class="hw-specs mono">
+            {#if gpu.architecture}<span>{gpu.architecture}</span><span class="dot">·</span>{/if}
             <span>Driver {gpu.driverVersion}</span>
-            {#if gpu.cudaVersion}
-              <span class="sep">·</span>
-              <span>CUDA {gpu.cudaVersion}</span>
+            {#if gpu.cudaVersion}<span class="dot">·</span><span>CUDA {gpu.cudaVersion}</span>{/if}
+            <span class="dot">·</span><span>{(gpu.memoryTotalMb / 1024).toFixed(0)} GB</span>
+            {#if latest?.pcieGenCurrent && latest?.pcieWidthCurrent}
+              <span class="dot">·</span><span>PCIe {latest.pcieGenCurrent}.0 ×{latest.pcieWidthCurrent}</span>
             {/if}
-            <span class="sep">·</span>
-            <span>{(gpu.memoryTotalMb / 1024).toFixed(0)} GB VRAM</span>
-            {#if gpu.vbiosVersion}
-              <span class="sep">·</span>
-              <span>vBIOS {gpu.vbiosVersion}</span>
-            {/if}
-          </div>
+            {#if gpu.vbiosVersion}<span class="dot">·</span><span>vBIOS {gpu.vbiosVersion}</span>{/if}
+          </p>
         </div>
 
-        <div class="hero-actions">
+        <div class="hw-actions">
           {#if app.gpus.length > 1}
-            <div class="gpu-switcher">
-              {#each app.gpus as g (g.index)}
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  class:btn-primary={g.index === app.selectedGpuIndex}
-                  onclick={() => (app.selectedGpuIndex = g.index)}
-                >
-                  GPU {g.index}
-                </button>
-              {/each}
-            </div>
+            <GlassSegmented
+              options={app.gpus.map((g) => ({ value: g.index, label: `GPU ${g.index}` }))}
+              value={app.selectedGpuIndex}
+              size="sm"
+              ariaLabel="Select GPU"
+              onchange={(idx) => (app.selectedGpuIndex = idx)}
+            />
           {/if}
 
           {#if app.activeGame}
             <button
               type="button"
-              class="active-game-card"
+              class="btn btn--tinted btn--sm pressable active-pill"
               onclick={() => {
                 if (app.activeGame?.gameId) app.openGame(app.activeGame.gameId)
                 else app.navigate('games')
               }}
             >
-              <span class="live-dot"></span>
-              <Gamepad2 size={16} class="ag-icon" />
-              <div class="ag-info">
-                <span class="ag-label">Active game</span>
-                <span class="ag-name">{app.activeGame.name}</span>
-              </div>
-              <ArrowUpRight size={15} class="ag-arrow" />
-            </button>
-          {:else}
-            <div class="idle-chip">
+              <span class="live-dot" aria-hidden="true"></span>
               <Gamepad2 size={14} />
-              <span>No active game</span>
-            </div>
+              <span class="ag-name">{app.activeGame.name}</span>
+              <ArrowUpRight size={13} class="i-trail" />
+            </button>
           {/if}
         </div>
-      </div>
+      </header>
     {:else}
-      <div class="empty-gpu">
-        <Cpu size={24} />
-        <div>
-          <h3>No NVIDIA GPU detected</h3>
+      <div class="sheet-pad">
+        <div class="empty">
+          <div class="orb"><Cpu size={28} /></div>
+          <h4>No NVIDIA GPU detected</h4>
           <p>Check that the NVIDIA driver and NVML library are installed.</p>
         </div>
       </div>
     {/if}
-  </section>
 
-  <!-- 4 Live Telemetry Ring Gauges -->
-  <section class="gauges-grid">
-    <div class="gauge-card glass-card stagger-item" style="--i: 0">
-      <RingGauge
-        value={latest?.temperatureC ?? null}
-        max={95}
-        display={app.tempValue(latest?.temperatureC) != null ? String(app.tempValue(latest?.temperatureC)) : '—'}
-        unit={app.tempUnit()}
-        label="Temperature"
-        sublabel={latest?.fanSpeedPct?.length ? `Fans ${latest.fanSpeedPct.join('% / ')}%` : 'Passive'}
-        tone={tempTone}
-      />
-    </div>
-
-    <div class="gauge-card glass-card stagger-item" style="--i: 1">
-      <RingGauge
-        value={latest?.gpuUtilPct ?? null}
-        max={100}
-        display={latest?.gpuUtilPct != null ? String(latest.gpuUtilPct) : '—'}
-        unit="%"
-        label="GPU Load"
-        sublabel={latest?.clockGraphicsMhz != null ? `${latest.clockGraphicsMhz} MHz` : '—'}
-        tone="accent"
-      />
-    </div>
-
-    <div class="gauge-card glass-card stagger-item" style="--i: 2">
-      <RingGauge
-        value={latest?.powerDrawW ?? null}
-        max={latest?.powerLimitW ?? gpu?.powerLimitDefaultW ?? 250}
-        display={latest?.powerDrawW != null ? String(Math.round(latest.powerDrawW)) : '—'}
-        unit="W"
-        label="Power Draw"
-        sublabel={latest?.powerLimitW != null ? `Limit ${Math.round(latest.powerLimitW)} W` : '—'}
-        tone="info"
-      />
-    </div>
-
-    <div class="gauge-card glass-card stagger-item" style="--i: 3">
-      <RingGauge
-        value={latest?.memoryUsedMb ?? null}
-        max={latest?.memoryTotalMb ?? gpu?.memoryTotalMb ?? 12288}
-        display={vramUsedGb}
-        unit="GB"
-        label="VRAM Used"
-        sublabel="of {vramTotalGb} GB · {latest?.memUtilPct ?? 0}% bus"
-        tone="success"
-      />
-    </div>
-  </section>
-
-  <!-- Live 60s Sparklines -->
-  <section class="charts-grid">
-    <div class="chart-card glass-card stagger-item" style="--i: 4">
-      <div class="chart-head">
-        <div class="chart-title">
-          <Activity size={15} />
-          <h3>Utilization & Clocks</h3>
+    <!-- 4-column Tabular Vitals (no ring gauges) -->
+    <div class="vitals">
+      <div class="vital">
+        <span class="v-lbl">Temperature</span>
+        <div class="v-num mono">
+          {app.tempValue(latest?.temperatureC) ?? '—'}<span class="v-unit">{app.tempUnit()}</span>
         </div>
-        <span class="chart-window mono">Last 60s</span>
+        <div class="v-bar"><span style="transform: scaleX({tempFrac}); background: {tempColor}"></span></div>
+        <span class="v-sub mono">
+          {latest?.fanSpeedPct?.length ? `Fans ${latest.fanSpeedPct.join('% / ')}%` : 'Passive'}
+        </span>
       </div>
 
-      <Sparkline
-        values={utilSeries}
-        secondaryValues={memUtilSeries}
-        min={0}
-        max={100}
-        height={92}
-        color="var(--accent)"
-        secondaryColor="var(--info)"
-      />
+      <div class="vital">
+        <span class="v-lbl">GPU Load</span>
+        <div class="v-num mono">
+          {latest?.gpuUtilPct ?? '—'}<span class="v-unit">%</span>
+        </div>
+        <div class="v-bar"><span style="transform: scaleX({loadFrac})"></span></div>
+        <span class="v-sub mono">{latest?.clockGraphicsMhz != null ? `${latest.clockGraphicsMhz} MHz` : '—'}</span>
+      </div>
 
-      <div class="metrics-strip">
-        <div class="metric">
-          <span class="m-label">Graphics</span>
-          <span class="m-val mono">{latest?.clockGraphicsMhz ?? '—'} <small>MHz</small></span>
+      <div class="vital">
+        <span class="v-lbl">Board Power</span>
+        <div class="v-num mono">
+          {latest?.powerDrawW != null ? Math.round(latest.powerDrawW) : '—'}<span class="v-unit">W</span>
         </div>
-        <div class="metric">
-          <span class="m-label">Memory</span>
-          <span class="m-val mono">{latest?.clockMemoryMhz ?? '—'} <small>MHz</small></span>
+        <div class="v-bar"><span style="transform: scaleX({powerFrac})"></span></div>
+        <span class="v-sub mono">
+          Limit {latest?.powerLimitW != null ? `${Math.round(latest.powerLimitW)} W` : '—'}
+        </span>
+      </div>
+
+      <div class="vital">
+        <span class="v-lbl">VRAM</span>
+        <div class="v-num mono">
+          {vramUsedGb}<span class="v-unit">GB</span>
         </div>
-        <div class="metric">
-          <span class="m-label">SM Clock</span>
-          <span class="m-val mono">{latest?.clockSmMhz ?? '—'} <small>MHz</small></span>
-        </div>
-        <div class="metric">
-          <span class="m-label">Enc / Dec</span>
-          <span class="m-val mono">{latest?.encoderUtilPct ?? 0}% / {latest?.decoderUtilPct ?? 0}%</span>
-        </div>
+        <div class="v-bar"><span style="transform: scaleX({vramFrac})"></span></div>
+        <span class="v-sub mono">of {vramTotalGb} GB · {latest?.memUtilPct ?? 0}% bus</span>
       </div>
     </div>
 
-    <div class="chart-card glass-card stagger-item" style="--i: 5">
-      <div class="chart-head">
-        <div class="chart-title">
-          <Flame size={15} />
-          <h3>Thermals, Power & Fans</h3>
-        </div>
-        <div class="throttle-row">
-          {#if latest && latest.throttleReasons.length > 0}
-            {#each latest.throttleReasons as reason}
-              <span class="badge badge-warning">
-                <AlertTriangle size={11} />
-                <span>{reason}</span>
-              </span>
-            {/each}
-          {:else}
-            <span class="badge badge-success">
-              <CheckCircle2 size={11} />
-              <span>No throttling</span>
-            </span>
-          {/if}
-        </div>
-      </div>
-
-      <Sparkline
-        values={tempSeries}
-        secondaryValues={powerSeries}
-        min={20}
-        max={100}
-        height={92}
-        color="var(--warning)"
-        secondaryColor="var(--info)"
-      />
-
-      <div class="metrics-strip">
-        <div class="metric">
-          <span class="m-label"><Zap size={11} /> Board Power</span>
-          <span class="m-val mono">
-            {latest?.powerDrawW != null ? `${latest.powerDrawW.toFixed(1)}` : '—'}
-            <small>/ {latest?.powerLimitW ? Math.round(latest.powerLimitW) : '—'} W</small>
+    <!-- Twin 60s Telemetry Curves -->
+    <div class="curves">
+      <div class="curve-col">
+        <div class="curve-head">
+          <span class="curve-title">Utilization</span>
+          <span class="curve-meta mono">
+            Core {latest?.gpuUtilPct ?? 0}% · Mem {latest?.memUtilPct ?? 0}%
           </span>
         </div>
-        <div class="metric">
-          <span class="m-label"><Fan size={11} /> Fan Speeds</span>
-          <span class="m-val mono">
-            {#if latest?.fanSpeedPct && latest.fanSpeedPct.length > 0}
-              {latest.fanSpeedPct.map((f) => `${f}%`).join(' · ')}
+
+        <Sparkline
+          values={utilSeries}
+          secondaryValues={memUtilSeries}
+          min={0}
+          max={100}
+          height={88}
+          color="var(--accent)"
+          secondaryColor="var(--text-3)"
+        />
+
+        <div class="clocks mono">
+          <div><span class="faint">Graphics</span><b>{latest?.clockGraphicsMhz ?? '—'} MHz</b></div>
+          <div><span class="faint">Memory</span><b>{latest?.clockMemoryMhz ?? '—'} MHz</b></div>
+          <div><span class="faint">SM</span><b>{latest?.clockSmMhz ?? '—'} MHz</b></div>
+          <div><span class="faint">Enc / Dec</span><b>{latest?.encoderUtilPct ?? 0}% / {latest?.decoderUtilPct ?? 0}%</b></div>
+        </div>
+      </div>
+
+      <div class="curve-col">
+        <div class="curve-head">
+          <span class="curve-title">Thermals & power</span>
+          <div class="curve-meta">
+            {#if latest && latest.throttleReasons.length > 0}
+              {#each latest.throttleReasons as reason}
+                <span class="badge tone-warn">{reason}</span>
+              {/each}
             {:else}
-              0%
+              <span class="caption">No throttling</span>
             {/if}
-          </span>
-        </div>
-        <div class="metric">
-          <span class="m-label"><MemoryStick size={11} /> Video Clock</span>
-          <span class="m-val mono">{latest?.clockVideoMhz ?? '—'} <small>MHz</small></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- GPU Processes -->
-  <section class="processes-card glass-card stagger-item" style="--i: 6">
-    <div class="proc-head">
-      <div class="chart-title">
-        <Terminal size={15} />
-        <h3>Active GPU Processes</h3>
-      </div>
-      <span class="badge mono">{latest?.processes.length ?? 0} running</span>
-    </div>
-
-    {#if latest && latest.processes.length > 0}
-      <div class="proc-list">
-        {#each latest.processes as proc (proc.pid)}
-          {@const vramPct =
-            proc.usedMemoryMb && (latest.memoryTotalMb ?? gpu?.memoryTotalMb)
-              ? Math.min(100, (proc.usedMemoryMb / (latest.memoryTotalMb ?? gpu?.memoryTotalMb ?? 12288)) * 100)
-              : 0}
-          <div class="proc-row">
-            <div class="proc-name-col">
-              <span class="proc-monogram">{proc.name.slice(0, 2).toUpperCase()}</span>
-              <span class="proc-name">{proc.name}</span>
-            </div>
-            <span class="proc-pid mono">PID {proc.pid}</span>
-            <div class="proc-bar-wrap">
-              <div class="proc-bar">
-                <div class="proc-bar-fill" style="width: {vramPct}%"></div>
-              </div>
-              <span class="proc-mem mono">
-                {proc.usedMemoryMb != null ? `${proc.usedMemoryMb.toLocaleString()} MB` : '—'}
-              </span>
-            </div>
           </div>
-        {/each}
+        </div>
+
+        <Sparkline
+          values={tempSeries}
+          secondaryValues={powerSeries}
+          min={20}
+          max={100}
+          height={88}
+          color="var(--warning)"
+          secondaryColor="var(--text-3)"
+        />
+
+        <div class="clocks mono">
+          <div>
+            <span class="faint">Draw</span>
+            <b>{latest?.powerDrawW != null ? `${latest.powerDrawW.toFixed(1)} W` : '—'}</b>
+          </div>
+          <div>
+            <span class="faint">Fans</span>
+            <b>{latest?.fanSpeedPct?.length ? latest.fanSpeedPct.map((f) => `${f}%`).join(' · ') : '0%'}</b>
+          </div>
+          <div><span class="faint">Video</span><b>{latest?.clockVideoMhz ?? '—'} MHz</b></div>
+          <div><span class="faint">P-State</span><b>{latest?.pstate ?? '—'}</b></div>
+        </div>
       </div>
-    {:else}
-      <div class="proc-empty">No active compute or graphics processes reported by NVML.</div>
-    {/if}
+    </div>
+
+    <!-- Active GPU Processes -->
+    <div class="procs sheet-pad">
+      <div class="procs-head">
+        <span class="curve-title">Active GPU processes</span>
+        <span class="caption mono">{latest?.processes.length ?? 0} running</span>
+      </div>
+
+      {#if latest && latest.processes.length > 0}
+        <div class="table-wrap proc-tbl-wrap">
+          <table class="tbl proc-tbl">
+            <thead>
+              <tr>
+                <th>Process</th>
+                <th>PID</th>
+                <th>VRAM share</th>
+                <th class="num">Memory</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each latest.processes as proc (proc.pid)}
+                {@const share = proc.usedMemoryMb && vramTotalMb ? Math.min(1, proc.usedMemoryMb / vramTotalMb) : 0}
+                <tr>
+                  <td class="proc-name">{proc.name}</td>
+                  <td class="mono faint">{proc.pid}</td>
+                  <td class="share-cell">
+                    <div class="progress proc-prog"><span style="--p: {share}"></span></div>
+                  </td>
+                  <td class="num mono">
+                    {proc.usedMemoryMb != null ? `${proc.usedMemoryMb.toLocaleString()} MB` : '—'}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}
+        <p class="caption proc-empty">No active compute or graphics processes reported by NVML.</p>
+      {/if}
+    </div>
   </section>
 </div>
 
 <style>
-  .dashboard {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  .monitor {
+    display: grid;
   }
 
-  .hero {
-    padding: 20px 22px;
+  .monitor-sheet {
+    border-radius: var(--r-xl);
     overflow: hidden;
-    contain: layout paint;
   }
 
-  .hero-glow {
-    position: absolute;
-    top: -60px;
-    left: -40px;
-    width: 340px;
-    height: 180px;
-    background: radial-gradient(ellipse, rgb(var(--accent-rgb) / 0.2), transparent 72%);
-    pointer-events: none;
+  .sheet-pad {
+    padding: var(--s-5) var(--s-6);
   }
 
-  .hero-skeleton {
+  .hw-head {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .hero-top {
-    position: relative;
-    display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 18px;
+    gap: var(--s-4);
     flex-wrap: wrap;
+    border-bottom: var(--stroke-w) solid var(--hairline);
   }
 
-  .hero-title-group {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+  .hw-id {
+    display: grid;
+    gap: 6px;
     min-width: 0;
   }
 
-  .hero-eyebrow {
+  .hw-id h1 {
+    font-size: var(--t-title-1);
+    color: var(--text-1);
+  }
+
+  .hw-specs {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-  }
-
-  .gpu-name {
-    font-size: 23px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    color: var(--text);
-    line-height: 1.15;
-  }
-
-  .hero-specs {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 12px;
+    font-size: var(--t-caption);
     color: var(--text-2);
   }
 
-  .sep {
+  .hw-specs .dot {
     color: var(--text-3);
   }
 
-  .hero-actions {
+  .hw-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--s-2);
     flex-wrap: wrap;
   }
 
-  .gpu-switcher {
-    display: flex;
-    gap: 6px;
+  .active-pill {
+    border-radius: var(--r-full);
   }
 
-  .active-game-card {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 14px;
-    border-radius: var(--radius-md);
-    border: 1px solid rgb(var(--accent-rgb) / 0.35);
-    background: rgb(var(--accent-rgb) / 0.12);
-    color: var(--text);
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset;
-    transition:
-      transform var(--dur-fast) var(--ease-spring),
-      background var(--dur-fast),
-      border-color var(--dur-fast);
-  }
-
-  .active-game-card:hover {
-    background: rgb(var(--accent-rgb) / 0.18);
-    border-color: rgb(var(--accent-rgb) / 0.55);
-    transform: translateY(-1px);
-  }
-
-  .active-game-card:active {
-    transform: scale(0.98);
-  }
-
-  .ag-info {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.2;
-  }
-
-  .ag-label {
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-2);
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
 
   .ag-name {
-    font-size: 13px;
-    font-weight: 620;
-    color: var(--text);
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .idle-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 13px;
-    border-radius: var(--radius-md);
-    background: var(--surface-subtle);
-    border: 1px solid var(--divider);
-    color: var(--text-3);
-    font-size: 12px;
+  /* 4-column typographic vitals */
+  .vitals {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: var(--stroke-w) solid var(--hairline);
   }
 
-  .empty-gpu {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+  .vital {
+    padding: var(--s-5) var(--s-6);
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    border-right: var(--stroke-w) solid var(--hairline);
+  }
+
+  .vital:last-child {
+    border-right: none;
+  }
+
+  .v-lbl {
+    font-size: var(--t-caption);
+    font-weight: 500;
     color: var(--text-2);
   }
 
-  .gauges-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+  .v-num {
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--text-1);
   }
 
-  .gauge-card {
-    padding: 16px 12px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    contain: layout paint;
+  .v-unit {
+    font-size: var(--t-callout);
+    font-weight: 500;
+    color: var(--text-3);
+    margin-left: 3px;
   }
 
-  .charts-grid {
+  .v-bar {
+    height: 3px;
+    border-radius: 99px;
+    background: var(--fill-2);
+    overflow: hidden;
+  }
+
+  .v-bar span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transform-origin: left;
+    transition: transform var(--dur-2) var(--ease-out);
+  }
+
+  .v-sub {
+    font-size: 11px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Twin curves */
+  .curves {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    border-bottom: var(--stroke-w) solid var(--hairline);
   }
 
-  .chart-card {
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    contain: layout paint;
+  .curve-col {
+    padding: var(--s-5) var(--s-6);
+    display: grid;
+    gap: var(--s-3);
+    border-right: var(--stroke-w) solid var(--hairline);
   }
 
-  .chart-head {
+  .curve-col:last-child {
+    border-right: none;
+  }
+
+  .curve-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--s-2);
   }
 
-  .chart-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text);
+  .curve-title {
+    font-size: var(--t-callout);
+    font-weight: 600;
+    color: var(--text-1);
   }
 
-  .chart-title h3 {
-    font-size: 13.5px;
-    font-weight: 620;
-    letter-spacing: -0.01em;
-  }
-
-  .chart-window {
-    font-size: 11px;
-    color: var(--text-3);
-  }
-
-  .throttle-row {
+  .curve-meta {
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .metrics-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
-    gap: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--divider);
-  }
-
-  .metric {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .m-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 11px;
-    color: var(--text-3);
-  }
-
-  .m-val {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .m-val small {
-    font-size: 11px;
-    font-weight: 450;
+    font-size: var(--t-caption);
     color: var(--text-2);
   }
 
-  .processes-card {
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    contain: layout paint;
+  .clocks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-2);
+    padding-top: var(--s-2);
+    border-top: var(--stroke-w) solid var(--hairline);
+    font-size: 11.5px;
   }
 
-  .proc-head {
+  .clocks > div {
+    display: grid;
+    gap: 2px;
+  }
+
+  .clocks b {
+    font-weight: 600;
+    color: var(--text-1);
+  }
+
+  /* Processes */
+  .procs {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .procs-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  .proc-list {
-    display: flex;
-    flex-direction: column;
+  .proc-tbl-wrap {
+    border-radius: var(--r-md);
   }
 
-  .proc-row {
-    display: grid;
-    grid-template-columns: minmax(150px, 1.4fr) 100px minmax(160px, 1.3fr);
-    align-items: center;
-    gap: 12px;
-    padding: 9px 6px;
-    border-bottom: 1px solid var(--divider);
+  .proc-tbl th {
+    padding: 8px 12px;
   }
 
-  .proc-row:last-child {
-    border-bottom: none;
-  }
-
-  .proc-name-col {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  .proc-monogram {
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10.5px;
-    font-weight: 700;
-    background: var(--surface-pill);
-    border: 1px solid var(--divider);
-    color: var(--text-2);
-    flex-shrink: 0;
+  .proc-tbl td {
+    padding: 9px 12px;
+    font-size: var(--t-caption);
   }
 
   .proc-name {
-    font-size: 13px;
-    font-weight: 560;
-    color: var(--text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 500;
+    color: var(--text-1);
   }
 
-  .proc-pid {
-    font-size: 12px;
-    color: var(--text-3);
+  .share-cell {
+    width: 34%;
   }
 
-  .proc-bar-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .proc-bar {
-    flex: 1;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--surface-input);
-    overflow: hidden;
-  }
-
-  .proc-bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.7), var(--accent));
-  }
-
-  .proc-mem {
-    min-width: 72px;
-    text-align: right;
-    font-size: 12px;
-    color: var(--text-2);
+  .proc-prog {
+    height: 5px;
   }
 
   .proc-empty {
-    padding: 18px 0 6px;
-    text-align: center;
-    font-size: 12.5px;
-    color: var(--text-3);
+    padding: var(--s-3) 0;
   }
 
-  @media (max-width: 960px) {
-    .gauges-grid {
+  @media (max-width: 860px) {
+    .vitals {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .charts-grid {
+    .vital:nth-child(2) {
+      border-right: none;
+    }
+
+    .vital:nth-child(1),
+    .vital:nth-child(2) {
+      border-bottom: var(--stroke-w) solid var(--hairline);
+    }
+
+    .curves {
       grid-template-columns: 1fr;
+    }
+
+    .curve-col {
+      border-right: none;
+      border-bottom: var(--stroke-w) solid var(--hairline);
+    }
+
+    .curve-col:last-child {
+      border-bottom: none;
     }
   }
 </style>

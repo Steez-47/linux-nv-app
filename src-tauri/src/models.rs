@@ -359,6 +359,15 @@ pub struct OverlayStatus {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum ThemeMode {
+    Noir,
+    Harbor,
+    Porcelain,
+    Espresso,
+    Paper,
+    Evergreen,
+    Bubblegum,
+    Tropic,
+    // Legacy values accepted for backwards compatibility with existing settings.json
     System,
     Dark,
     Light,
@@ -382,10 +391,12 @@ pub struct AppSettings {
     pub overlay_opacity: f64,
     pub overlay_show_telemetry: bool,
     pub theme: ThemeMode,
-    /// CSS color, e.g. "#76b900".
+    /// Legacy accent field kept for settings.json backwards compatibility.
     pub accent_color: String,
     pub reduce_transparency: bool,
     pub reduce_motion: bool,
+    #[serde(default)]
+    pub high_contrast: bool,
     pub telemetry_interval_ms: u64,
     pub start_minimized: bool,
     pub close_to_tray: bool,
@@ -404,10 +415,11 @@ impl Default for AppSettings {
             overlay_position: OverlayPosition::Right,
             overlay_opacity: 0.92,
             overlay_show_telemetry: true,
-            theme: ThemeMode::System,
-            accent_color: "#76b900".into(),
+            theme: ThemeMode::Noir,
+            accent_color: "#f5f5f2".into(),
             reduce_transparency: false,
             reduce_motion: false,
+            high_contrast: false,
             telemetry_interval_ms: 1000,
             start_minimized: false,
             close_to_tray: true,
