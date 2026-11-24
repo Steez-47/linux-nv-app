@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { Check, Minus, Palette, Settings, Square, X } from '@lucide/svelte'
+  import { Check, Gamepad2, Minus, Palette, Settings, Square, X } from '@lucide/svelte'
   import GlassSegmented from './GlassSegmented.svelte'
   import { win } from '../lib/api'
   import { app, STEEZ_THEMES, type NavPage } from '../lib/stores/app.svelte'
   import { telemetry } from '../lib/stores/telemetry.svelte'
 
   const NAV_OPTIONS: { value: NavPage; label: string }[] = [
-    { value: 'dashboard', label: 'Monitor' },
+    { value: 'dashboard', label: 'Overview' },
     { value: 'games', label: 'Games' },
-    { value: 'dlss-global', label: 'DLSS' },
-    { value: 'gpu-tuning', label: 'Tuning' },
+    { value: 'dlss-global', label: 'Global Profile' },
+    { value: 'gpu-tuning', label: 'GPU Tuning' },
     { value: 'overlay', label: 'Overlay' },
   ]
 
@@ -53,7 +53,7 @@
   })
 </script>
 
-<!-- STZ 4.2.01 · Exact SVP / SIV floating glass title bar with integrated nav -->
+<!-- STZ 4.2.01 · Floating glass title bar with integrated nav -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <header
   class="titlebar glass glass--thick"
@@ -87,11 +87,27 @@
   </nav>
 
   <div class="tb-right" data-tauri-drag-region>
+    {#if app.activeGame && app.route.page !== 'dashboard'}
+      <button
+        type="button"
+        class="tb-game pressable"
+        title="Active game — click to configure"
+        onclick={() => {
+          if (app.activeGame?.gameId) app.openGame(app.activeGame.gameId)
+          else app.navigate('games')
+        }}
+      >
+        <span class="live-dot" aria-hidden="true"></span>
+        <Gamepad2 size={12} />
+        <span class="tb-game-name">{app.activeGame.name}</span>
+      </button>
+    {/if}
+
     {#if latest && app.route.page !== 'dashboard'}
       <button
         type="button"
         class="tb-stat mono pressable"
-        title="Jump to live GPU monitor"
+        title="Jump to live GPU overview"
         onclick={() => app.navigate('dashboard')}
       >
         {app.formatTemp(latest.temperatureC)} · {latest.gpuUtilPct ?? 0}% · {latest.powerDrawW != null ? `${Math.round(latest.powerDrawW)}W` : '—'}
@@ -177,7 +193,7 @@
 <style>
   .titlebar {
     margin: 6px 6px 0;
-    height: 42px;
+    height: 44px;
     flex-shrink: 0;
     z-index: 30;
     display: grid;
@@ -211,8 +227,8 @@
   }
 
   .tb-center :global(.seg button) {
-    height: 26px;
-    padding: 0 12px;
+    height: 28px;
+    padding: 0 11px;
     font-size: var(--t-caption);
   }
 
@@ -260,6 +276,38 @@
     height: 20px;
     padding: 0 7px;
     font-size: 11px;
+  }
+
+  .tb-game {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: var(--r-full);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 160px;
+  }
+
+  .tb-game:hover {
+    background: color-mix(in oklab, var(--accent) 28%, transparent);
+  }
+
+  .tb-game-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
   }
 
   .tb-stat {
@@ -339,6 +387,12 @@
     margin-left: 4px;
     display: inline-grid;
     place-items: center;
+  }
+
+  @media (max-width: 1080px) {
+    .tb-game {
+      display: none;
+    }
   }
 
   @media (max-width: 960px) {

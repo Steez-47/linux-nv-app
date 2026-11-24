@@ -8,6 +8,7 @@
     profileId,
     game,
     controls,
+    inheritedValues = {},
     loading = false,
     onControlsUpdated,
     onToast,
@@ -15,6 +16,7 @@
     profileId: string
     game: Game | null
     controls: Control[]
+    inheritedValues?: Record<string, Json>
     loading?: boolean
     onControlsUpdated: (controls: Control[]) => void
     onToast: (kind: 'error' | 'info' | 'success', msg: string) => void
@@ -52,9 +54,9 @@
   let smoothMotionFgConflict = $derived.by(() => {
     const fg = controls.find((c) => c.id === 'dlss.fg.override')
     const sm = controls.find((c) => c.id === 'nv.smoothMotion')
-    const fgOn = Boolean(fg && (fg.value === null ? fg.default : fg.value))
-    const smOn = Boolean(sm && (sm.value === null ? sm.default : sm.value))
-    return fgOn && smOn
+    const fgVal = fg ? (fg.value ?? inheritedValues[fg.id] ?? fg.default) : false
+    const smVal = sm ? (sm.value ?? inheritedValues[sm.id] ?? sm.default) : false
+    return Boolean(fgVal) && Boolean(smVal)
   })
 
   async function updateControl(ctl: Control, value: Json) {
@@ -144,6 +146,7 @@
           {#each items as ctl (ctl.id)}
             <ControlRow
               control={ctl}
+              inheritedValue={inheritedValues[ctl.id]}
               showInheritedBadge={isGameProfile}
               busy={busyId === ctl.id}
               onChange={(val) => updateControl(ctl, val)}
