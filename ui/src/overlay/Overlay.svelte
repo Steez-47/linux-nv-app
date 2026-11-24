@@ -69,6 +69,7 @@
   let telemetryBuffer: GpuTelemetry[] = []
 
   let profileControls = $state<Control[]>([])
+  let globalValues = $state<Record<string, import('../lib/types').Json>>({})
   let profileLoading = $state(false)
   let gameControls = $state<Control[]>([])
   let gamePresets = $state<string[]>([])
@@ -111,7 +112,16 @@
   async function loadProfile(pid: string) {
     profileLoading = true
     try {
-      profileControls = await api.profileControls(pid)
+      const [ctls, glob] = await Promise.all([
+        api.profileControls(pid),
+        pid === GLOBAL_PROFILE_ID ? Promise.resolve(null) : api.profileControls(GLOBAL_PROFILE_ID).catch(() => null),
+      ])
+      profileControls = ctls
+      if (glob) {
+        globalValues = Object.fromEntries(glob.map((c) => [c.id, c.value]))
+      } else if (pid === GLOBAL_PROFILE_ID) {
+        globalValues = Object.fromEntries(ctls.map((c) => [c.id, c.value]))
+      }
     } catch (e) {
       pushToast('error', errorMessage(e))
     } finally {
@@ -470,6 +480,7 @@
           profileId={selectedProfileId}
           game={matchedGame}
           controls={profileControls}
+          inheritedValues={globalValues}
           loading={profileLoading}
           onControlsUpdated={(next) => (profileControls = next)}
           onToast={pushToast}

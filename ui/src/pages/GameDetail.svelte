@@ -2,11 +2,13 @@
   import {
     AlertTriangle,
     ArrowLeft,
+    ArrowRight,
     Check,
-    ChevronDown,
+    CheckCircle2,
     Copy,
     Download,
     FileCode2,
+    Info,
     Package,
     RefreshCw,
     RotateCcw,
@@ -16,24 +18,25 @@
     Trash2,
   } from '@lucide/svelte'
   import { onDestroy, onMount } from 'svelte'
-  import ControlRenderer from '../components/ControlRenderer.svelte'
+  import ControlWorkspace from '../components/ControlWorkspace.svelte'
   import GlassSelect from '../components/GlassSelect.svelte'
   import Skeleton from '../components/Skeleton.svelte'
   import { api, errorMessage, events, imageSrc } from '../lib/api'
   import { toasts } from '../lib/stores/toasts.svelte'
-  import type {
-    ConfigEdit,
-    ConfigEntry,
-    ConfigFile,
-    Control,
-    DlssKind,
-    DlssLibrary,
-    DlssRelease,
-    DownloadProgress,
-    Game,
-    Json,
-    LaunchPreview,
-    LauncherStatus,
+  import {
+    GLOBAL_PROFILE_ID,
+    type ConfigEdit,
+    type ConfigEntry,
+    type ConfigFile,
+    type Control,
+    type DlssKind,
+    type DlssLibrary,
+    type DlssRelease,
+    type DownloadProgress,
+    type Game,
+    type Json,
+    type LaunchPreview,
+    type LauncherStatus,
   } from '../lib/types'
 
   type TabId = 'overrides' | 'libraries' | 'settings' | 'launch'
@@ -47,10 +50,10 @@
   let { gameId, onback, onupdated }: Props = $props()
 
   const TABS: { value: TabId; label: string }[] = [
-    { value: 'overrides', label: 'DLSS & Overrides' },
-    { value: 'libraries', label: 'DLSS Libraries' },
-    { value: 'settings', label: 'Game Settings' },
-    { value: 'launch', label: 'Launch' },
+    { value: 'overrides', label: 'Profile & DLSS' },
+    { value: 'libraries', label: 'DLSS Files (DLLs)' },
+    { value: 'settings', label: 'In-Game Config' },
+    { value: 'launch', label: 'Launch & Env' },
   ]
 
   let tab = $state<TabId>('overrides')
@@ -63,6 +66,7 @@
   let coverFailed = $state(false)
 
   let profileControls = $state<Control[]>([])
+  let globalControls = $state<Control[]>([])
   let dlssLibs = $state<DlssLibrary[]>([])
   let releasesByKind = $state<Record<DlssKind, DlssRelease[]>>({ sr: [], fg: [], rr: [] })
   let selectedVersion = $state<Record<DlssKind, string>>({ sr: '', fg: '', rr: '' })
@@ -72,7 +76,6 @@
   let curatedControls = $state<Control[]>([])
   let presets = $state<string[]>([])
   let configFiles = $state<ConfigFile[]>([])
-  let showAllConfigs = $state(false)
   let activeFileId = $state<string | null>(null)
   let configEntries = $state<ConfigEntry[]>([])
   let configDrafts = $state<Record<string, string>>({})
@@ -89,10 +92,30 @@
 
   const activeTabIdx = $derived(Math.max(0, TABS.findIndex((t) => t.value === tab)))
   const platform = $derived<'windows' | 'linux'>(game?.runtime.type === 'native' ? 'linux' : 'windows')
+
+  // Build map of Global values so inherited per-game controls show their TRUE effective Global value!
+  const inheritedValues = $derived.by<Record<string, Json>>(() => {
+    const out: Record<string, Json> = {}
+    for (const c of globalControls) {
+      out[c.id] = c.value
+    }
+    return out
+  })
+
+  function effectiveVal(id: string): Json {
+    const c = profileControls.find((x) => x.id === id)
+    if (!c) return null
+    if (c.value !== null && c.value !== undefined) return c.value
+    return inheritedValues[id] ?? c.default
+  }
+
   const smoothMotionWarning = $derived(
-    Boolean(profileControls.find((c) => c.id === 'nv.smoothMotion')?.value) &&
-      Boolean(profileControls.find((c) => c.id === 'dlss.fg.override')?.value),
+    Boolean(effectiveVal('nv.smoothMotion')) && Boolean(effectiveVal('dlss.fg.override')),
   )
+
+  const overrideCount = $derived(profileControls.filter((c) => c.available && !c.inherited).length)
+  const overrideIdSet = $derived(new Set(profileControls.filter((c) => !c.inherited).map((c) => c.id)))
+  const activeConfigFile = $derived(configFiles.find((f) => f.id === activeFileId) ?? null)
 
   $effect(() => {
     void activeTabIdx
@@ -109,9 +132,10 @@
   async function loadAll() {
     loading = true
     try {
-      const [g, prof, libs, curated, gamePresets, files, preview, lStatus] = await Promise.all([
+      const [g, prof, glob, libs, curated, gamePresets, files, preview, lStatus] = await Promise.all([
         api.gameGet(gameId),
         api.profileControls(gameId),
+        api.profileControls(GLOBAL_PROFILE_ID).catch(() => [] as Control[]),
         api.dlssScan(gameId).catch(() => []),
         api.gameSettings(gameId).catch(() => []),
         api.gamePresets(gameId).catch(() => []),
@@ -121,12 +145,18 @@
       ])
       game = g
       profileControls = prof
+      globalControls = glob
       dlssLibs = libs
       curatedControls = curated
       presets = gamePresets
       configFiles = files
       launchPreview = preview
       launcherStatus = lStatus
+
+      // Auto-select the highest-relevance config file in the 2-pane explorer
+      if (files.length > 0 && !activeFileId) {
+        void selectConfigFile(files[0].id)
+      }
 
       const plat: 'windows' | 'linux' = g.runtime.type === 'native' ? 'linux' : 'windows'
       const kinds = [...new Set(libs.map((l) => l.kind))]
@@ -270,20 +300,17 @@
   async function handleApplyPreset(preset: string) {
     try {
       curatedControls = await api.gameApplyPreset(gameId, preset)
-      toasts.success(`Applied "${preset}" preset`)
+      toasts.success(`Applied “${preset}” preset`)
     } catch (e) {
       toasts.error(errorMessage(e))
     }
   }
 
-  async function openConfigFile(fileId: string) {
-    if (activeFileId === fileId) {
-      activeFileId = null
-      return
-    }
+  async function selectConfigFile(fileId: string) {
     activeFileId = fileId
     loadingEntries = true
     configDrafts = {}
+    configFilter = ''
     try {
       configEntries = await api.configRead(gameId, fileId)
     } catch (e) {
@@ -375,15 +402,13 @@
     if (kind === 'fg') return 'Frame Generation (FG)'
     return 'Ray Reconstruction (RR)'
   }
-
-  const overrideCount = $derived(profileControls.filter((c) => c.available && !c.inherited).length)
 </script>
 
 <div class="detail-page page-enter">
   <div class="top-nav">
     <button type="button" class="btn btn--plain btn--sm pressable" onclick={onback}>
       <ArrowLeft size={15} />
-      <span>Games</span>
+      <span>All Games</span>
     </button>
   </div>
 
@@ -393,31 +418,59 @@
       <Skeleton width="100%" height="90px" />
     </div>
   {:else}
-    <!-- Calm Game Header -->
-    <header class="game-head">
-      <div class="thumb">
-        {#if game.coverUrl && !coverFailed}
-          <img src={imageSrc(game.coverUrl)} alt={game.name} onerror={() => (coverFailed = true)} />
-        {:else}
-          <div class="thumb-fallback">{game.name.slice(0, 2).toUpperCase()}</div>
-        {/if}
+    <!-- Game Identity & Wrapper Status Header -->
+    <header class="glass game-head">
+      <div class="gh-left">
+        <div class="thumb">
+          {#if game.coverUrl && !coverFailed}
+            <img src={imageSrc(game.coverUrl)} alt={game.name} onerror={() => (coverFailed = true)} />
+          {:else}
+            <div class="thumb-fallback">{game.name.slice(0, 2).toUpperCase()}</div>
+          {/if}
+        </div>
+
+        <div class="head-meta">
+          <h1>{game.name}</h1>
+          <div class="head-badges">
+            <span class="badge mono">
+              {game.runtime.type === 'native'
+                ? 'Native Linux'
+                : game.runtime.type === 'proton'
+                  ? (game.runtime.version ?? 'Proton')
+                  : 'Wine'}
+            </span>
+            {#if game.appId}
+              <span class="badge mono">AppID {game.appId}</span>
+            {/if}
+            {#if game.dlss.ngxUpdaterSrVersion}
+              <span class="badge tone-info mono">NGX {game.dlss.ngxUpdaterSrVersion}</span>
+            {:else if game.dlss.srVersion}
+              <span class="badge mono">DLSS {game.dlss.srVersion}</span>
+            {/if}
+            {#if overrideCount > 0}
+              <span class="badge tone-info">{overrideCount} custom override{overrideCount === 1 ? '' : 's'}</span>
+            {/if}
+          </div>
+          <p class="caption mono path-line" title={game.installDir}>{game.installDir}</p>
+        </div>
       </div>
 
-      <div class="head-meta">
-        <h1>{game.name}</h1>
-        <p class="caption mono head-specs">
-          <span>
-            {game.runtime.type === 'native'
-              ? 'Native Linux'
-              : game.runtime.type === 'proton'
-                ? (game.runtime.version ?? 'Proton')
-                : 'Wine'}
+      <div class="gh-right">
+        {#if game.launchWrapperInstalled}
+          <span class="badge tone-ok">
+            <CheckCircle2 size={12} />
+            <span>Launch wrapper active</span>
           </span>
-          {#if game.appId}<span class="dot">·</span><span>AppID {game.appId}</span>{/if}
-          {#if game.launchWrapperInstalled}<span class="dot">·</span><span class="accent-txt">Wrapper active</span>{/if}
-          {#if game.dlss.ngxUpdaterSrVersion}<span class="dot">·</span><span>NGX {game.dlss.ngxUpdaterSrVersion}</span>{/if}
-        </p>
-        <p class="caption mono path-line" title={game.installDir}>{game.installDir}</p>
+        {:else}
+          <button
+            type="button"
+            class="btn btn--filled btn--sm pressable"
+            onclick={() => (tab = 'launch')}
+          >
+            <Terminal size={13} />
+            <span>Set up launch wrapper</span>
+          </button>
+        {/if}
       </div>
     </header>
 
@@ -432,7 +485,14 @@
             aria-selected={tab === t.value}
             onclick={() => (tab = t.value)}
           >
-            {t.label}
+            <span>{t.label}</span>
+            {#if t.value === 'overrides' && overrideCount > 0}
+              <span class="tab-pill mono">{overrideCount}</span>
+            {:else if t.value === 'libraries' && dlssLibs.length > 0}
+              <span class="tab-pill mono">{dlssLibs.length}</span>
+            {:else if t.value === 'settings' && configFiles.length > 0}
+              <span class="tab-pill mono">{configFiles.length}</span>
+            {/if}
           </button>
         {/each}
         <span
@@ -443,23 +503,43 @@
       </div>
     </div>
 
-    <!-- TAB 1: DLSS & Overrides -->
+    <!-- TAB 1: Profile & DLSS -->
     {#if tab === 'overrides'}
       <div class="tab-panel page-enter">
+        {#if !game.launchWrapperInstalled}
+          <div class="banner tone-warn ov-banner">
+            <AlertTriangle size={16} />
+            <div class="ov-banner-text">
+              <strong>Steam launch wrapper is not installed for this game yet</strong>
+              <p>
+                Your profile settings are saved, but Steam won’t inject them until you route this title through <code class="mono">nv-control-run %command%</code>.
+              </p>
+            </div>
+            <button type="button" class="btn btn--glass btn--sm pressable" onclick={() => (tab = 'launch')}>
+              <span>Open Launch setup</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
+        {/if}
+
         <div class="banner tone-info ov-banner">
           <Sparkles size={16} />
           <div class="ov-banner-text">
-            <strong>{overrideCount > 0 ? `${overrideCount} per-game override${overrideCount > 1 ? 's' : ''} active` : 'Inheriting Global defaults'}</strong>
+            <strong>
+              {overrideCount > 0
+                ? `${overrideCount} per-game override${overrideCount > 1 ? 's' : ''} active`
+                : 'Inheriting all settings from Global Profile'}
+            </strong>
             <p>
               {overrideCount > 0
-                ? 'Unmodified controls continue to inherit from your Global DLSS Profile.'
-                : 'Edit any control below to override it specifically for this title.'}
+                ? 'Everything else automatically inherits from your Global Profile (shown next to each control).'
+                : 'Every setting below shows its current Global value. Change any control to customize it only for this game.'}
             </p>
           </div>
           {#if overrideCount > 0}
             <button type="button" class="btn btn--glass btn--sm pressable" onclick={handleResetProfile}>
               <RotateCcw size={13} />
-              <span>Reset all</span>
+              <span>Reset all to Global</span>
             </button>
           {/if}
         </div>
@@ -469,14 +549,17 @@
             <AlertTriangle size={16} />
             <div>
               <strong>Frame-generation conflict</strong>
-              <p>Smooth Motion and DLSS Frame Generation are both enabled — disable one to avoid frame-pacing issues.</p>
+              <p>Smooth Motion and DLSS Frame Generation are both active — disable one to prevent frame-pacing issues.</p>
             </div>
           </div>
         {/if}
 
-        <ControlRenderer
+        <ControlWorkspace
           controls={profileControls}
+          domain="profile"
           inheritable={true}
+          {inheritedValues}
+          timingHint="Applied on next launch"
           onchange={handleProfileChange}
           onresetInherit={(c) => handleProfileChange(c, null)}
         />
@@ -485,16 +568,31 @@
     <!-- TAB 2: DLSS Libraries -->
     {:else if tab === 'libraries'}
       <div class="tab-panel page-enter">
-        {#if game.dlss.ngxUpdaterSrVersion}
-          <div class="banner tone-info ov-banner">
-            <Sparkles size={16} />
-            <div class="ov-banner-text">
-              <strong>NGX Auto-Updater active</strong>
-              <p>Proton prefix is using driver-managed DLSS SR <span class="mono">{game.dlss.ngxUpdaterSrVersion}</span>.</p>
+        <!-- Clear Explainer: NGX Updater vs Manual DLL Swap -->
+        <div class="dlss-compare">
+          <div class="glass compare-card">
+            <div class="cc-head">
+              <span class="badge tone-info">Automatic (Recommended)</span>
+              {#if game.dlss.ngxUpdaterSrVersion}
+                <span class="badge tone-ok mono">Active · v{game.dlss.ngxUpdaterSrVersion}</span>
+              {/if}
             </div>
-            <span class="badge mono">PROTON_ENABLE_NGX_UPDATER</span>
+            <h3>Proton NGX Auto-Updater</h3>
+            <p class="caption">
+              When enabled in your Profile (Proton & Libraries), NVIDIA automatically downloads the newest signed DLSS binaries into this game’s Proton prefix — no manual file replacement needed.
+            </p>
           </div>
-        {/if}
+
+          <div class="glass compare-card">
+            <div class="cc-head">
+              <span class="badge">Manual control</span>
+            </div>
+            <h3>Direct DLL File Swap</h3>
+            <p class="caption">
+              Replaces the game’s shipped <code class="mono">nvngx_dlss*.dll</code> on disk with a specific release from NVIDIA’s repository. NV Control always keeps a one-click backup of the original file.
+            </p>
+          </div>
+        </div>
 
         {#if downloadState}
           {@const frac = downloadState.total ? downloadState.downloaded / downloadState.total : 0}
@@ -516,8 +614,8 @@
           <div class="glass empty-panel">
             <div class="empty">
               <div class="orb"><Package size={24} /></div>
-              <h4>No DLSS libraries detected</h4>
-              <p>No <code>nvngx_dlss*.dll</code> or <code>libnvidia-ngx-dlss.so</code> files were found inside this game's installation folder.</p>
+              <h4>No DLSS libraries detected in install folder</h4>
+              <p>No <code>nvngx_dlss*.dll</code> or <code>libnvidia-ngx-dlss.so</code> files were found inside this title’s directory.</p>
             </div>
           </div>
         {:else}
@@ -532,9 +630,9 @@
                   <div>
                     <div class="lib-title-row">
                       <h3>{dlssKindTitle(lib.kind)}</h3>
-                      <span class="badge tone-info mono">{lib.version ?? 'Unknown'}</span>
+                      <span class="badge tone-info mono">Installed v{lib.version ?? 'Unknown'}</span>
                       {#if lib.hasBackup}
-                        <span class="badge mono">Backup {lib.backupVersion ?? 'saved'}</span>
+                        <span class="badge mono">Original backup v{lib.backupVersion ?? 'saved'}</span>
                       {/if}
                     </div>
                     <p class="caption mono lib-path">{lib.fileName} · {lib.path}</p>
@@ -546,7 +644,7 @@
                     onclick={() => handleRefreshReleases(lib.kind)}
                   >
                     <RefreshCw size={14} />
-                    <span>Refresh</span>
+                    <span>Refresh versions</span>
                   </button>
                 </div>
 
@@ -585,7 +683,7 @@
                         onclick={() => handleRestoreDll(lib)}
                       >
                         <RotateCcw size={14} />
-                        <span>Restore backup</span>
+                        <span>Restore original</span>
                       </button>
                     {/if}
                   </div>
@@ -596,12 +694,15 @@
         {/if}
       </div>
 
-    <!-- TAB 3: Game Settings -->
+    <!-- TAB 3: In-Game Config -->
     {:else if tab === 'settings'}
       <div class="tab-panel page-enter">
         {#if presets.length > 0}
-          <div class="preset-bar">
-            <span class="caption">Quality presets</span>
+          <div class="glass preset-bar">
+            <div>
+              <strong>Quick quality presets</strong>
+              <p class="caption">Applies curated graphics values directly to this game’s config file (automatic backup created).</p>
+            </div>
             <div class="row">
               {#each presets as p}
                 <button type="button" class="btn btn--glass btn--sm pressable" onclick={() => handleApplyPreset(p)}>
@@ -613,139 +714,179 @@
         {/if}
 
         {#if curatedControls.length > 0}
-          <ControlRenderer controls={curatedControls} onchange={handleCuratedChange} />
+          <ControlWorkspace
+            controls={curatedControls}
+            domain="game-settings"
+            timingHint="Written to game config (restart game to apply)"
+            onchange={handleCuratedChange}
+          />
         {:else}
           <div class="banner tone-info">
-            <FileCode2 size={16} />
+            <Info size={16} />
             <div>
-              <strong>No curated profile yet</strong>
-              <p>Inspect and edit discovered configuration files directly below.</p>
+              <strong>No curated settings descriptor for this title yet</strong>
+              <p>You can still browse and safely edit any discovered INI / XML / JSON / CFG config files below.</p>
             </div>
           </div>
         {/if}
 
-        <section class="glass configs-panel">
-          <button
-            type="button"
-            class="acc-head"
-            aria-expanded={showAllConfigs}
-            onclick={() => (showAllConfigs = !showAllConfigs)}
-          >
-            <FileCode2 size={15} />
-            <span>All config files</span>
-            <span class="badge mono">{configFiles.length}</span>
-            <span class="acc-chev" aria-hidden="true"><ChevronDown size={15} /></span>
-          </button>
+        <!-- 2-Pane Raw Config File Explorer -->
+        <section class="glass config-explorer">
+          <div class="ce-head">
+            <div>
+              <h3>Discovered Config Files</h3>
+              <p class="caption">NV Control backs up each file (<code class="mono">.nvctl-bak</code>) before saving edits.</p>
+            </div>
+            <span class="badge mono">{configFiles.length} found</span>
+          </div>
 
-          {#if showAllConfigs}
-            <div class="configs-body">
-              {#if configFiles.length === 0}
-                <p class="caption">No config files discovered for this game.</p>
-              {:else}
-                <div class="list">
-                  {#each configFiles as file (file.id)}
-                    {@const isOpen = activeFileId === file.id}
-                    <div class="file-entry">
-                      <button type="button" class="list-row file-btn" onclick={() => openConfigFile(file.id)}>
-                        <span class="badge mono">{file.format.toUpperCase()}</span>
-                        <span class="lbl mono file-path">{file.displayPath}</span>
-                        {#if file.hasBackup}
-                          <span class="badge tone-info">Backup</span>
-                        {/if}
-                        <span class="val mono">{(file.sizeBytes / 1024).toFixed(1)} KB</span>
-                      </button>
-
-                      {#if isOpen}
-                        <div class="editor-panel">
-                          <div class="editor-toolbar">
-                            <input
-                              type="search"
-                              class="input input--plain editor-search"
-                              placeholder="Filter keys or sections…"
-                              bind:value={configFilter}
-                            />
-                            <div class="row">
-                              {#if file.hasBackup}
-                                <button
-                                  type="button"
-                                  class="btn btn--glass btn--sm pressable"
-                                  onclick={() => handleRestoreConfig(file.id)}
-                                >
-                                  <RotateCcw size={13} />
-                                  <span>Restore backup</span>
-                                </button>
-                              {/if}
-                              <button
-                                type="button"
-                                class="btn btn--filled btn--sm pressable"
-                                disabled={dirtyEdits.length === 0 || savingConfig}
-                                onclick={handleSaveConfig}
-                              >
-                                <Save size={13} />
-                                <span>Save{dirtyEdits.length > 0 ? ` (${dirtyEdits.length})` : ''}</span>
-                              </button>
-                            </div>
-                          </div>
-
-                          {#if loadingEntries}
-                            <div style="padding: 8px"><Skeleton height="80px" /></div>
-                          {:else}
-                            <div class="table-wrap">
-                              <table class="tbl kv-tbl">
-                                <thead>
-                                  <tr>
-                                    <th>Section</th>
-                                    <th>Key</th>
-                                    <th>Value</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {#each filteredConfigEntries as entry (entryKey(entry))}
-                                    {@const k = entryKey(entry)}
-                                    {@const val = k in configDrafts ? configDrafts[k] : entry.value}
-                                    {@const isDirty = k in configDrafts && configDrafts[k] !== entry.value}
-                                    <tr class:is-dirty={isDirty}>
-                                      <td class="mono faint">[{entry.section}]</td>
-                                      <td class="mono">{entry.key}</td>
-                                      <td>
-                                        <input
-                                          type="text"
-                                          class="input input--plain kv-input mono"
-                                          value={val}
-                                          oninput={(e) => {
-                                            configDrafts = {
-                                              ...configDrafts,
-                                              [k]: (e.currentTarget as HTMLInputElement).value,
-                                            }
-                                          }}
-                                        />
-                                      </td>
-                                    </tr>
-                                  {/each}
-                                </tbody>
-                              </table>
-                            </div>
-                          {/if}
-                        </div>
+          {#if configFiles.length === 0}
+            <p class="caption ce-empty">No configuration files were discovered for this game yet (launch the game once so it generates its settings).</p>
+          {:else}
+            <div class="ce-grid">
+              <div class="ce-files">
+                {#each configFiles as file (file.id)}
+                  {@const active = activeFileId === file.id}
+                  <button
+                    type="button"
+                    class="ce-file-btn pressable"
+                    class:is-active={active}
+                    onclick={() => selectConfigFile(file.id)}
+                  >
+                    <div class="ce-file-top">
+                      <span class="badge mono ce-fmt">{file.format.toUpperCase()}</span>
+                      {#if file.hasBackup}
+                        <span class="badge tone-info ce-fmt">Backup</span>
                       {/if}
+                      <span class="ce-size mono">{(file.sizeBytes / 1024).toFixed(1)} KB</span>
                     </div>
-                  {/each}
-                </div>
-              {/if}
+                    <span class="ce-file-path mono" title={file.displayPath}>{file.displayPath}</span>
+                  </button>
+                {/each}
+              </div>
+
+              <div class="ce-editor">
+                {#if activeConfigFile}
+                  <div class="editor-toolbar">
+                    <input
+                      type="search"
+                      class="input input--plain editor-search"
+                      placeholder="Filter keys or sections…"
+                      bind:value={configFilter}
+                    />
+                    <div class="row">
+                      {#if activeConfigFile.hasBackup}
+                        <button
+                          type="button"
+                          class="btn btn--glass btn--sm pressable"
+                          onclick={() => handleRestoreConfig(activeConfigFile.id)}
+                        >
+                          <RotateCcw size={13} />
+                          <span>Restore backup</span>
+                        </button>
+                      {/if}
+                      <button
+                        type="button"
+                        class="btn btn--filled btn--sm pressable"
+                        disabled={dirtyEdits.length === 0 || savingConfig}
+                        onclick={handleSaveConfig}
+                      >
+                        <Save size={13} />
+                        <span>Save{dirtyEdits.length > 0 ? ` (${dirtyEdits.length})` : ''}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {#if loadingEntries}
+                    <div style="padding: 12px"><Skeleton height="120px" /></div>
+                  {:else}
+                    <div class="table-wrap ce-tbl-wrap">
+                      <table class="tbl kv-tbl">
+                        <thead>
+                          <tr>
+                            <th>Section</th>
+                            <th>Key</th>
+                            <th>Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {#each filteredConfigEntries as entry (entryKey(entry))}
+                            {@const k = entryKey(entry)}
+                            {@const val = k in configDrafts ? configDrafts[k] : entry.value}
+                            {@const isDirty = k in configDrafts && configDrafts[k] !== entry.value}
+                            <tr class:is-dirty={isDirty}>
+                              <td class="mono faint">[{entry.section}]</td>
+                              <td class="mono">{entry.key}</td>
+                              <td>
+                                <input
+                                  type="text"
+                                  class="input input--plain kv-input mono"
+                                  value={val}
+                                  oninput={(e) => {
+                                    configDrafts = {
+                                      ...configDrafts,
+                                      [k]: (e.currentTarget as HTMLInputElement).value,
+                                    }
+                                  }}
+                                />
+                              </td>
+                            </tr>
+                          {/each}
+                        </tbody>
+                      </table>
+                    </div>
+                  {/if}
+                {:else}
+                  <div class="ce-pick-note caption">
+                    <FileCode2 size={18} />
+                    <span>Select a file on the left to inspect or edit its entries.</span>
+                  </div>
+                {/if}
+              </div>
             </div>
           {/if}
         </section>
       </div>
 
-    <!-- TAB 4: Launch -->
+    <!-- TAB 4: Launch & Env -->
     {:else if tab === 'launch'}
       <div class="tab-panel page-enter">
+        <!-- Visual 4-Step Launch Pipeline -->
+        <section class="glass pipeline-card">
+          <h3>How launch overrides reach {game.name}</h3>
+          <div class="pipeline">
+            <div class="pipe-step">
+              <span class="pipe-num mono">1</span>
+              <strong>Global Profile</strong>
+              <span class="caption">Base defaults</span>
+            </div>
+            <span class="pipe-arrow" aria-hidden="true"><ArrowRight size={14} /></span>
+            <div class="pipe-step" class:is-lit={overrideCount > 0}>
+              <span class="pipe-num mono">2</span>
+              <strong>Game Overrides</strong>
+              <span class="caption">{overrideCount > 0 ? `${overrideCount} custom` : 'None (using Global)'}</span>
+            </div>
+            <span class="pipe-arrow" aria-hidden="true"><ArrowRight size={14} /></span>
+            <div class="pipe-step" class:is-ok={game.launchWrapperInstalled} class:is-warn={!game.launchWrapperInstalled}>
+              <span class="pipe-num mono">3</span>
+              <strong>nv-control-run</strong>
+              <span class="caption">{game.launchWrapperInstalled ? 'Installed in Steam' : 'Needs install'}</span>
+            </div>
+            <span class="pipe-arrow" aria-hidden="true"><ArrowRight size={14} /></span>
+            <div class="pipe-step">
+              <span class="pipe-num mono">4</span>
+              <strong>Game Launch</strong>
+              <span class="caption">{launchPreview?.env.length ?? 0} vars exported</span>
+            </div>
+          </div>
+        </section>
+
         <section class="glass launch-panel">
           <div class="launch-head">
             <div>
               <h3>Steam launch wrapper</h3>
               <p class="caption launch-desc">
-                Routes launch through <code class="mono">{launcherStatus?.wrapperPath ?? 'nv-control-run'}</code> to inject merged global and per-game DLSS overrides.
+                Sets this game’s Steam Launch Options to <code class="mono">{launchPreview?.steamLaunchOptions ?? 'nv-control-run %command%'}</code> so every change you make in NV Control takes effect automatically.
               </p>
             </div>
 
@@ -753,7 +894,7 @@
               {#if game.launchWrapperInstalled}
                 <button
                   type="button"
-                  class="btn btn--danger-soft btn--sm pressable"
+                  class="btn btn--danger btn--sm pressable"
                   disabled={busyLauncher}
                   onclick={() => handleLauncherToggle(false)}
                 >
@@ -779,14 +920,14 @@
               <AlertTriangle size={16} />
               <div>
                 <strong>Steam is currently running</strong>
-                <p>Close Steam before installing or removing the wrapper automatically, or copy the launch options below manually.</p>
+                <p>Steam overwrites <code>localconfig.vdf</code> on exit. Close Steam before clicking Install/Uninstall, or paste the command below directly into Steam → Properties → Launch Options.</p>
               </div>
             </div>
           {/if}
 
           {#if launchPreview}
             <div class="copy-box">
-              <span class="label">Manual Steam launch options</span>
+              <span class="label">Manual Steam Launch Options</span>
               <div class="copy-row">
                 <code class="mono selectable">{launchPreview.steamLaunchOptions}</code>
                 <button type="button" class="btn btn--glass btn--sm pressable" onclick={copySteamLaunchOptions}>
@@ -804,9 +945,12 @@
         </section>
 
         {#if launchPreview}
-          <section class="glass launch-panel">
+          <section class="glass env-panel">
             <div class="env-head">
-              <h3>Effective launch environment</h3>
+              <div>
+                <h3>Effective launch environment</h3>
+                <p class="caption">Exact environment variables and command wrappers that will be injected on next launch.</p>
+              </div>
               <div class="row">
                 {#each launchPreview.wrappers as w}
                   <span class="badge tone-info mono">{w}</span>
@@ -819,20 +963,29 @@
               <p class="caption">No environment overrides will be exported for this game.</p>
             {:else}
               <div class="table-wrap">
-                <table class="tbl">
+                <table class="tbl env-tbl">
                   <thead>
                     <tr>
                       <th>Variable</th>
                       <th>Value</th>
-                      <th class="num">Source</th>
+                      <th>Source</th>
+                      <th>Origin</th>
                     </tr>
                   </thead>
                   <tbody>
                     {#each launchPreview.env as item (item.key)}
+                      {@const fromGame = Boolean(item.sourceControl && overrideIdSet.has(item.sourceControl))}
                       <tr>
                         <td class="mono selectable">{item.key}</td>
-                        <td class="mono selectable env-v">{item.value}</td>
-                        <td class="num mono faint">{item.sourceControl ?? 'custom'}</td>
+                        <td class="mono env-val selectable">{item.value}</td>
+                        <td class="mono faint">{item.sourceControl ?? 'custom'}</td>
+                        <td>
+                          {#if fromGame}
+                            <span class="badge tone-info env-orig">Game override</span>
+                          {:else}
+                            <span class="badge env-orig">Global</span>
+                          {/if}
+                        </td>
                       </tr>
                     {/each}
                   </tbody>
@@ -848,8 +1001,6 @@
 
 <style>
   .detail-page {
-    max-width: 860px;
-    margin: 0 auto;
     display: grid;
     gap: var(--s-4);
   }
@@ -866,19 +1017,33 @@
     border-radius: var(--r-xl);
   }
 
+  /* Game Header */
   .game-head {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--s-4);
+    flex-wrap: wrap;
+    padding: var(--s-4) var(--s-5);
+    border-radius: var(--r-xl);
+  }
+
+  .gh-left {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    min-width: 0;
+    flex: 1 1 320px;
   }
 
   .thumb {
-    width: 56px;
-    height: 82px;
+    width: 60px;
+    height: 86px;
     border-radius: var(--r-md);
     overflow: hidden;
-    box-shadow: var(--shadow-2), inset 0 0 0 var(--stroke-w) var(--glass-rim);
     flex: none;
+    background: var(--fill);
+    box-shadow: var(--shadow-2), inset 0 0 0 var(--stroke-w) var(--glass-rim);
   }
 
   .thumb img {
@@ -891,18 +1056,18 @@
   .thumb-fallback {
     width: 100%;
     height: 100%;
-    background: var(--fill-2);
     display: grid;
     place-items: center;
     font-family: var(--font-display);
-    font-size: 18px;
+    font-size: 20px;
     font-weight: var(--display-weight);
     color: var(--text-1);
+    background: var(--glass);
   }
 
   .head-meta {
     display: grid;
-    gap: 4px;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -911,26 +1076,44 @@
     color: var(--text-1);
   }
 
-  .head-specs {
+  .head-badges {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 6px;
+    flex-wrap: wrap;
   }
 
-  .head-specs .dot {
-    color: var(--text-3);
-  }
-
-  .accent-txt {
-    color: var(--accent-text);
+  .head-badges .badge {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
   }
 
   .path-line {
+    font-size: 11px;
     color: var(--text-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .gh-right {
+    flex: none;
+  }
+
+  /* Tab pill count */
+  .tablist button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tab-pill {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: var(--r-full);
+    background: var(--fill-2);
+    color: var(--text-2);
   }
 
   .tab-panel {
@@ -947,8 +1130,39 @@
     min-width: 0;
   }
 
-  .dl-panel {
+  /* DLSS Files compare */
+  .dlss-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+
+  .compare-card {
     padding: var(--s-4);
+    border-radius: var(--r-lg);
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+
+  .cc-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .compare-card h3 {
+    font-family: var(--font-body);
+    font-size: var(--t-callout);
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-1);
+  }
+
+  .dl-panel {
+    padding: var(--s-4) var(--s-5);
     border-radius: var(--r-lg);
   }
 
@@ -959,18 +1173,13 @@
     font-weight: 500;
   }
 
-  .empty-panel {
-    padding: var(--s-6);
-    border-radius: var(--r-xl);
-  }
-
   .libs-list {
     display: grid;
     gap: var(--s-3);
   }
 
   .lib-panel {
-    padding: var(--s-4) var(--s-5);
+    padding: var(--s-5);
     border-radius: var(--r-xl);
     display: grid;
     gap: var(--s-4);
@@ -1000,12 +1209,15 @@
   .lib-title-row h3 {
     font-family: var(--font-body);
     font-size: var(--t-headline);
-    font-weight: 600;
+    font-weight: 650;
     letter-spacing: 0;
+    text-transform: none;
   }
 
   .lib-path {
     margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--text-3);
     word-break: break-all;
   }
 
@@ -1013,7 +1225,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--s-3);
+    gap: var(--s-4);
     flex-wrap: wrap;
     padding-top: var(--s-3);
     border-top: var(--stroke-w) solid var(--hairline);
@@ -1024,61 +1236,123 @@
     gap: 6px;
   }
 
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+  }
+
+  .empty-panel {
+    padding: var(--s-8) var(--s-5);
+    border-radius: var(--r-xl);
+  }
+
+  /* Presets & 2-Pane Config Explorer */
   .preset-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s-3);
+    gap: var(--s-4);
     flex-wrap: wrap;
-  }
-
-  .configs-panel {
+    padding: var(--s-4) var(--s-5);
     border-radius: var(--r-lg);
-    overflow: hidden;
   }
 
-  .configs-panel .acc-head {
-    gap: var(--s-2);
+  .preset-bar strong {
+    font-size: var(--t-callout);
+    color: var(--text-1);
+    display: block;
   }
 
-  .acc-chev {
+  .config-explorer {
+    padding: var(--s-5);
+    border-radius: var(--r-xl);
+    display: grid;
+    gap: var(--s-4);
+  }
+
+  .ce-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+
+  .ce-head h3 {
+    font-family: var(--font-body);
+    font-size: var(--t-headline);
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .ce-empty {
+    padding: var(--s-3) 0;
+  }
+
+  .ce-grid {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--s-4);
+    align-items: start;
+  }
+
+  .ce-files {
+    display: grid;
+    gap: 6px;
+  }
+
+  .ce-file-btn {
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
+    display: grid;
+    gap: 5px;
+    text-align: left;
+  }
+
+  .ce-file-btn:hover {
+    background: var(--fill-2);
+  }
+
+  .ce-file-btn.is-active {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--accent-line);
+  }
+
+  .ce-file-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ce-fmt {
+    height: 18px;
+    padding: 0 6px;
+    font-size: 10px;
+  }
+
+  .ce-size {
     margin-left: auto;
-    display: inline-grid;
-    place-items: center;
-    color: var(--text-2);
-    transition: transform var(--dur-2) var(--spring);
+    font-size: 11px;
+    color: var(--text-3);
   }
 
-  .configs-panel .acc-head[aria-expanded='true'] .acc-chev {
-    transform: rotate(180deg);
-  }
-
-  .configs-body {
-    border-top: var(--stroke-w) solid var(--hairline);
-    padding: var(--s-3) var(--s-4) var(--s-4);
-  }
-
-  .file-entry + .file-entry {
-    border-top: var(--stroke-w) solid var(--hairline);
-  }
-
-  .file-btn {
-    min-height: 46px;
-    padding: 0 var(--s-3);
-  }
-
-  .file-path {
-    font-size: var(--t-caption);
+  .ce-file-path {
+    font-size: 11.5px;
+    color: var(--text-1);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .editor-panel {
-    border-top: var(--stroke-w) solid var(--hairline);
-    padding: var(--s-3);
+  .ce-editor {
     display: grid;
     gap: var(--s-3);
+    min-width: 0;
   }
 
   .editor-toolbar {
@@ -1091,16 +1365,19 @@
 
   .editor-search {
     height: 34px;
-    max-width: 280px;
     font-size: var(--t-caption);
+    flex: 1 1 200px;
+    max-width: 280px;
+    padding: 0 12px;
   }
 
-  .kv-tbl th {
-    padding: 9px 12px;
+  .ce-tbl-wrap {
+    max-height: 420px;
+    overflow-y: auto;
   }
 
   .kv-tbl td {
-    padding: 7px 12px;
+    padding: 6px 10px;
     font-size: var(--t-caption);
   }
 
@@ -1110,31 +1387,94 @@
 
   .kv-input {
     height: 30px;
-    padding: 0 10px;
     font-size: var(--t-caption);
+    padding: 0 8px;
   }
 
-  .launch-panel {
+  .ce-pick-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: var(--s-8) var(--s-4);
+    border-radius: var(--r-md);
+    background: var(--fill);
+  }
+
+  /* Launch Pipeline */
+  .pipeline-card,
+  .launch-panel,
+  .env-panel {
     padding: var(--s-5);
     border-radius: var(--r-xl);
     display: grid;
     gap: var(--s-4);
   }
 
-  .launch-head {
+  .pipeline-card h3,
+  .launch-head h3,
+  .env-head h3 {
+    font-family: var(--font-body);
+    font-size: var(--t-headline);
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    flex-wrap: wrap;
+  }
+
+  .pipe-step {
+    flex: 1 1 140px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
+    display: grid;
+    gap: 3px;
+  }
+
+  .pipe-step.is-lit {
+    box-shadow: inset 0 0 0 var(--stroke-w) var(--accent-line);
+  }
+
+  .pipe-step.is-ok {
+    background: var(--success-soft);
+    box-shadow: inset 0 0 0 var(--stroke-w) color-mix(in oklab, var(--success) 40%, transparent);
+  }
+
+  .pipe-step.is-warn {
+    background: var(--warning-soft);
+    box-shadow: inset 0 0 0 var(--stroke-w) color-mix(in oklab, var(--warning) 40%, transparent);
+  }
+
+  .pipe-num {
+    font-size: 10.5px;
+    color: var(--text-3);
+  }
+
+  .pipe-step strong {
+    font-size: var(--t-callout);
+    color: var(--text-1);
+  }
+
+  .pipe-arrow {
+    color: var(--text-3);
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .launch-head,
+  .env-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--s-4);
     flex-wrap: wrap;
-  }
-
-  .launch-head h3,
-  .env-head h3 {
-    font-family: var(--font-body);
-    font-size: var(--t-headline);
-    font-weight: 600;
-    letter-spacing: 0;
   }
 
   .launch-desc {
@@ -1152,7 +1492,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--s-3);
-    padding: 6px 6px 6px 14px;
+    padding: 8px 8px 8px 14px;
     border-radius: var(--r-md);
     background: var(--fill);
     box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
@@ -1161,19 +1501,28 @@
   .copy-row code {
     font-size: var(--t-caption);
     color: var(--text-1);
-    overflow-x: auto;
   }
 
-  .env-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-3);
-    flex-wrap: wrap;
+  .env-tbl td {
+    font-size: var(--t-caption);
+    word-break: break-word;
   }
 
-  .env-v {
+  .env-val {
     color: var(--accent-text);
     font-weight: 600;
+  }
+
+  .env-orig {
+    height: 20px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+
+  @media (max-width: 820px) {
+    .dlss-compare,
+    .ce-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

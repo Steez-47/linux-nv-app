@@ -1,14 +1,27 @@
 <script lang="ts">
   import { Check, Lock, RotateCcw, ShieldAlert, X } from '@lucide/svelte'
   import { onMount } from 'svelte'
-  import ControlRenderer from '../components/ControlRenderer.svelte'
+  import ControlWorkspace from '../components/ControlWorkspace.svelte'
   import Modal from '../components/Modal.svelte'
   import Skeleton from '../components/Skeleton.svelte'
   import { api, errorMessage } from '../lib/api'
+  import { formatControlValue, isControlModified } from '../lib/controlCatalog'
   import { app } from '../lib/stores/app.svelte'
   import { telemetry } from '../lib/stores/telemetry.svelte'
   import { toasts } from '../lib/stores/toasts.svelte'
   import type { Control, Json } from '../lib/types'
+
+  const APPLY_PRIORITY: Record<string, number> = {
+    'gpu.persistence': 1,
+    'gpu.powerMizer': 2,
+    'gpu.powerLimit': 3,
+    'gpu.clockOffset': 4,
+    'gpu.memOffset': 5,
+    'gpu.lockedClocks': 6,
+    'gpu.memLockedClocks': 7,
+    'gpu.fanMode': 8,
+    'gpu.fanSpeed': 9,
+  }
 
   let controls = $state<Control[]>([])
   let loading = $state(true)
@@ -19,12 +32,34 @@
 
   const latest = $derived(telemetry.latest(app.selectedGpuIndex))
   const pendingIds = $derived(new Set(Object.keys(pending)))
+
+  // Unlock Fan Speed slider immediately if user stages Fan Control -> Manual!
+  const forceAvailableIds = $derived.by(() => {
+    const set = new Set<string>()
+    const fanModeCtl = controls.find((c) => c.id === 'gpu.fanMode')
+    if (fanModeCtl?.available && pending['gpu.fanMode'] === 'manual') {
+      set.add('gpu.fanSpeed')
+    }
+    return set
+  })
+
+  const modifiedCount = $derived(
+    controls.filter((c) => c.available && isControlModified(c, c.value)).length,
+  )
+
   const pendingList = $derived(
-    Object.entries(pending).map(([id, value]) => {
-      const c = controls.find((x) => x.id === id)
-      const unit = c?.kind.type === 'slider' && c.kind.unit ? ` ${c.kind.unit}` : ''
-      return { id, label: c?.label ?? id, from: `${c?.value}${unit}`, to: `${value}${unit}`, value }
-    }),
+    Object.entries(pending)
+      .sort(([a], [b]) => (APPLY_PRIORITY[a] ?? 50) - (APPLY_PRIORITY[b] ?? 50))
+      .map(([id, value]) => {
+        const c = controls.find((x) => x.id === id)
+        return {
+          id,
+          label: c?.label ?? id,
+          from: c ? formatControlValue(c, c.value) : String(c),
+          to: c ? formatControlValue(c, value) : String(value),
+          value,
+        }
+      }),
   )
 
   async function loadControls(gpuIndex = app.selectedGpuIndex) {
@@ -48,9 +83,17 @@
       if (JSON.stringify(value) === JSON.stringify(control.value)) {
         const next = { ...pending }
         delete next[control.id]
+        // If reverting fanMode back to auto, also drop staged fanSpeed
+        if (control.id === 'gpu.fanMode' && value !== 'manual') {
+          delete next['gpu.fanSpeed']
+        }
         pending = next
       } else {
-        pending = { ...pending, [control.id]: value }
+        const next = { ...pending, [control.id]: value }
+        if (control.id === 'gpu.fanMode' && value !== 'manual') {
+          delete next['gpu.fanSpeed']
+        }
+        pending = next
       }
       return
     }
@@ -93,7 +136,7 @@
     try {
       controls = await api.gpuResetControls(app.selectedGpuIndex)
       pending = {}
-      toasts.success('GPU controls reset to defaults')
+      toasts.success('GPU hardware controls reset to stock defaults')
     } catch (e) {
       toasts.error(errorMessage(e))
     } finally {
@@ -107,58 +150,79 @@
     <div>
       <h1 class="page-title">GPU Tuning</h1>
       <p class="page-subtitle">
-        Power limits, clock offsets, and fan control for {app.selectedGpu?.name.replace(/^NVIDIA\s+/i, '') ?? 'your GPU'}.
+        Hardware power limits, clock offsets, and fan targets for {app.selectedGpu?.name.replace(/^NVIDIA\s+/i, '') ?? 'your GPU'}. Controls marked Admin batch together before prompting for authentication.
       </p>
     </div>
 
-    <button type="button" class="btn btn--glass btn--sm pressable" disabled={resetting} onclick={handleResetAll}>
-      <RotateCcw size={14} />
-      <span>{resetting ? 'Resetting…' : 'Reset defaults'}</span>
-    </button>
+    <div class="row">
+      {#if modifiedCount > 0}
+        <span class="badge tone-info mono">{modifiedCount} non-stock</span>
+      {/if}
+      <button type="button" class="btn btn--glass btn--sm pressable" disabled={resetting} onclick={handleResetAll}>
+        <RotateCcw size={14} />
+        <span>{resetting ? 'Resetting…' : 'Reset all to stock'}</span>
+      </button>
+    </div>
   </div>
 
-  <!-- Quiet live readout strip -->
-  <div class="live-line mono">
-    <span><em class="faint">Temp</em> {app.formatTemp(latest?.temperatureC)}</span>
-    <span class="dot">·</span>
-    <span>
-      <em class="faint">Power</em>
-      {latest?.powerDrawW != null ? `${Math.round(latest.powerDrawW)}W` : '—'}
-      <span class="faint">/ {latest?.powerLimitW ? `${Math.round(latest.powerLimitW)}W` : '—'}</span>
-    </span>
-    <span class="dot">·</span>
-    <span><em class="faint">Core</em> {latest?.clockGraphicsMhz ?? '—'} MHz</span>
-    <span class="dot">·</span>
-    <span><em class="faint">Mem</em> {latest?.clockMemoryMhz ?? '—'} MHz</span>
-    <span class="dot">·</span>
-    <span><em class="faint">Fans</em> {latest?.fanSpeedPct?.length ? `${latest.fanSpeedPct[0]}%` : '0%'}</span>
-  </div>
+  <!-- Live Hardware Readout Strip -->
+  <section class="glass live-strip" aria-label="Live GPU metrics">
+    <div class="ls-cell">
+      <span class="ls-lbl">Temp</span>
+      <span class="ls-val mono">{app.formatTemp(latest?.temperatureC)}</span>
+    </div>
+    <div class="ls-cell">
+      <span class="ls-lbl">Power draw</span>
+      <span class="ls-val mono">
+        {latest?.powerDrawW != null ? `${Math.round(latest.powerDrawW)} W` : '—'}
+        <small class="faint">/ {latest?.powerLimitW ? `${Math.round(latest.powerLimitW)} W` : '—'}</small>
+      </span>
+    </div>
+    <div class="ls-cell">
+      <span class="ls-lbl">Core clock</span>
+      <span class="ls-val mono">{latest?.clockGraphicsMhz ?? '—'} <small class="faint">MHz</small></span>
+    </div>
+    <div class="ls-cell">
+      <span class="ls-lbl">Memory clock</span>
+      <span class="ls-val mono">{latest?.clockMemoryMhz ?? '—'} <small class="faint">MHz</small></span>
+    </div>
+    <div class="ls-cell">
+      <span class="ls-lbl">Fan speed</span>
+      <span class="ls-val mono">
+        {latest?.fanSpeedPct?.length ? latest.fanSpeedPct.map((f) => `${f}%`).join(' / ') : '0%'}
+      </span>
+    </div>
+  </section>
 
   {#if loading}
     <div class="glass skel-panel">
       <Skeleton height="36px" />
-      <Skeleton height="36px" />
-      <Skeleton height="36px" />
+      <Skeleton height="120px" />
+      <Skeleton height="120px" />
     </div>
   {:else}
-    <ControlRenderer
+    <ControlWorkspace
       {controls}
+      domain="gpu"
       {pendingIds}
       pendingValues={pending}
+      {forceAvailableIds}
+      timingHint="Live hardware controls (Admin controls apply together)"
       onchange={handleControlChange}
     />
   {/if}
 
+  <!-- Floating Apply Bar for Staged Admin Edits -->
   {#if pendingList.length > 0}
     <div class="apply-bar glass glass--thick">
       <div class="bar-left">
         <span class="bar-lock"><Lock size={15} /></span>
         <div class="bar-text">
           <div class="bar-title">
-            {pendingList.length} pending privileged change{pendingList.length > 1 ? 's' : ''}
+            {pendingList.length} staged hardware change{pendingList.length > 1 ? 's' : ''} ready to apply
           </div>
           <div class="caption bar-sub">
-            {pendingList.map((p) => `${p.label}: ${p.to}`).join(' · ')}
+            {pendingList.map((p) => `${p.label}: ${p.from} → ${p.to}`).join(' · ')}
           </div>
         </div>
       </div>
@@ -170,17 +234,19 @@
         </button>
         <button type="button" class="btn btn--filled btn--sm pressable" onclick={() => (confirmOpen = true)}>
           <Check size={13} />
-          <span>Apply changes</span>
+          <span>Review & apply</span>
         </button>
       </div>
     </div>
   {/if}
 
-  <Modal open={confirmOpen} title="Apply privileged GPU tuning" onclose={() => (confirmOpen = false)}>
+  <Modal open={confirmOpen} title="Apply hardware GPU tuning" onclose={() => (confirmOpen = false)}>
     <div class="confirm-body">
       <div class="confirm-lead">
         <ShieldAlert size={18} />
-        <p>These hardware controls run through the <code>pkexec</code> helper and will prompt for administrator authentication.</p>
+        <p>
+          These hardware controls run through the privileged <code>nv-control-helper</code> via <code>pkexec</code> and will prompt for administrator authentication.
+        </p>
       </div>
 
       <div class="list">
@@ -211,36 +277,47 @@
 
 <style>
   .tuning-page {
-    max-width: 820px;
-    margin: 0 auto;
     display: grid;
     gap: var(--s-4);
   }
 
   .tuning-page.has-bar {
-    padding-bottom: 76px;
+    padding-bottom: 84px;
   }
 
-  .live-line {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--s-2) var(--s-3);
-    padding: 10px var(--s-4);
-    border-radius: var(--r-lg);
-    background: var(--glass);
-    box-shadow: inset 0 0 0 var(--stroke-w) var(--glass-edge);
-    font-size: var(--t-caption);
+  .live-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-radius: var(--r-xl);
+    overflow: hidden;
+  }
+
+  .ls-cell {
+    padding: 12px var(--s-4);
+    display: grid;
+    gap: 2px;
+    border-right: var(--stroke-w) solid var(--hairline);
+  }
+
+  .ls-cell:last-child {
+    border-right: none;
+  }
+
+  .ls-lbl {
+    font-size: 11px;
+    color: var(--text-3);
+    font-weight: 500;
+  }
+
+  .ls-val {
+    font-size: var(--t-callout);
+    font-weight: 650;
     color: var(--text-1);
   }
 
-  .live-line em {
-    font-style: normal;
-    margin-right: 4px;
-  }
-
-  .live-line .dot {
-    color: var(--text-3);
+  .ls-val small {
+    font-size: 11px;
+    font-weight: 500;
   }
 
   .skel-panel {
@@ -261,6 +338,7 @@
     flex-wrap: wrap;
     padding: var(--s-3) var(--s-4);
     border-radius: var(--r-lg);
+    box-shadow: var(--shadow-4), inset 0 0 0 var(--stroke-w) var(--accent-line);
     animation: pageRise var(--dur-2) var(--spring) both;
   }
 
@@ -292,7 +370,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 420px;
+    max-width: 520px;
   }
 
   .confirm-body {
@@ -325,5 +403,16 @@
   .new-val {
     color: var(--accent-text);
     font-weight: 600;
+  }
+
+  @media (max-width: 820px) {
+    .live-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ls-cell {
+      border-right: none;
+      border-bottom: var(--stroke-w) solid var(--hairline);
+    }
   }
 </style>

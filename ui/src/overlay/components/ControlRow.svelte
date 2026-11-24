@@ -1,22 +1,33 @@
 <script lang="ts">
+  import { enrichSelectOptions, getControlSummary } from '../../lib/controlCatalog'
   import type { Control, Json } from '../../lib/types'
   import OverlayIcon from './OverlayIcon.svelte'
 
   let {
     control,
+    inheritedValue,
     showInheritedBadge = false,
     busy = false,
     onChange,
     onReset,
   }: {
     control: Control
+    inheritedValue?: Json
     showInheritedBadge?: boolean
     busy?: boolean
     onChange: (value: Json) => void
     onReset?: () => void
   } = $props()
 
-  let effectiveValue = $derived(control.value === null ? control.default : control.value)
+  let effectiveValue = $derived(
+    control.value !== null && control.value !== undefined
+      ? control.value
+      : inheritedValue !== undefined && inheritedValue !== null
+        ? inheritedValue
+        : control.default,
+  )
+  let summaryText = $derived(getControlSummary(control))
+  let enrichedOptions = $derived(enrichSelectOptions(control))
   let pulse = $state(false)
   let dropdownOpen = $state(false)
   let textDraft = $state('')
@@ -183,8 +194,8 @@
         {/if}
       </div>
 
-      {#if control.description && control.available}
-        <p class="ov-ctl-desc">{control.description}</p>
+      {#if summaryText && control.available}
+        <p class="ov-ctl-desc">{summaryText}</p>
       {/if}
     </div>
 
@@ -288,7 +299,7 @@
 
         {#if dropdownOpen}
           <div class="ov-select-menu" role="listbox">
-            {#each kind.options as opt (JSON.stringify(opt.value))}
+            {#each enrichedOptions as opt (JSON.stringify(opt.value))}
               {@const active = JSON.stringify(opt.value) === JSON.stringify(effectiveValue)}
               <button
                 type="button"
