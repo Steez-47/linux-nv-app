@@ -1,6 +1,6 @@
 [package]
 name = "nv-control"
-version = "0.1.0"
+version = "0.0.1"
 description = "Modern NVIDIA control panel for Linux"
 authors = ["NV Control contributors"]
 license = "MIT"
