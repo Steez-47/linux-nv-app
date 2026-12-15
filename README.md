@@ -2,7 +2,7 @@
 
 # NV Control
 
-A modern, liquid-glass NVIDIA control panel for Linux: GPU telemetry and tuning,
+An NVIDIA control panel for Linux with live GPU telemetry and tuning,
 per-game DLSS preset/model overrides, DLSS library updates, in-game settings
 editing, and a hotkey overlay.
 

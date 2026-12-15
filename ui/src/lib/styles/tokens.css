@@ -1,8 +1,143 @@
-/* NV Control — Steez design system entry (identical tokens, themes, material, and components as SVP & SIV). */
-@import "./steez/steez.css";
+/* The main window and overlay share the same type, palette and controls. */
+:root {
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --t-caption: 12px;
+  --t-callout: 13px;
+  --t-headline: 16px;
+  --t-title-2: 20px;
+  --r-xs: 3px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+  --r-full: 999px;
+  --stroke-w: 1px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --ease-out: cubic-bezier(.2,.7,.25,1);
+  --ease-in-out: ease-in-out;
+  --spring: var(--ease-out);
+  --shadow-1: 0 1px 3px #0002;
+  --shadow-3: 0 8px 28px #0003, 0 1px 4px #0002;
+  --shadow-4: 0 20px 72px #0005;
 
-:root,
-[data-theme] {
-  --font-body: "Inter", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "JetBrains Mono Variable", ui-monospace, monospace;
+}
+:root, [data-theme="noir"] {
+  color-scheme: dark;
+  --bg: #121416;
+  --rail: #0d0f11;
+  --text-1: #f4f6f7;
+  --text-2: #bbc0c6;
+  --text-3: #929aa3;
+  --accent: #b3ee59;
+  --accent-ink: #142006;
+  --trace-alt: #72b6f6;
+  --success: #6fda9b;
+  --warning: #f5bc66;
+  --danger: #ff8e89;
+}
+[data-theme="harbor"] {
+  color-scheme: dark;
+  --bg: #111923;
+  --rail: #0c121b;
+  --text-1: #f1f5fa;
+  --text-2: #b9c6d7;
+  --text-3: #94a5bb;
+  --accent: #f1c177;
+  --accent-ink: #261804;
+  --trace-alt: #72baf4;
+}
+[data-theme="espresso"] {
+  --bg: #211b18;
+  --rail: #181310;
+  --text-1: #f7f0e9;
+  --text-2: #d1c3b9;
+  --text-3: #b09d90;
+  --accent: #efa777;
+  --accent-ink: #271405;
+  --trace-alt: #87c9c5;
+}
+[data-theme="evergreen"] {
+  --bg: #101e1a;
+  --rail: #0a1512;
+  --text-1: #ecf7f0;
+  --text-2: #b2cfc4;
+  --text-3: #90ac9f;
+  --accent: #6edfaf;
+  --accent-ink: #051e14;
+  --trace-alt: #e0be86;
+}
+:is([data-theme="porcelain"], [data-theme="paper"], [data-theme="bubblegum"], [data-theme="tropic"]) {
+  color-scheme: light;
+  --bg: #fcfdff;
+  --rail: #f1f4f8;
+  --text-1: #141c27;
+  --text-2: #425166;
+  --text-3: #586980;
+  --accent: #205ccb;
+  --accent-ink: white;
+  --success: #117447;
+  --warning: #905000;
+  --danger: #b12439;
+  --trace-alt: #098273;
+}
+[data-theme="paper"] {
+  --bg: #fdfbf5;
+  --rail: #f3efe6;
+  --text-1: #24221e;
+  --text-2: #534e44;
+  --text-3: #6c6459;
+  --accent: #b43d22;
+}
+[data-theme="bubblegum"] {
+  --bg: #fffafd;
+  --rail: #f9edf4;
+  --text-1: #352037;
+  --text-2: #694562;
+  --text-3: #7b5a73;
+  --accent: #b82468;
+  --trace-alt: #7554cd;
+}
+[data-theme="tropic"] {
+  --bg: #fffdf5;
+  --rail: #faf3da;
+  --text-1: #2e2516;
+  --text-2: #5a4a35;
+  --text-3: #71614c;
+  --accent: #ab401e;
+}
+:root {
+  --fill: color-mix(in srgb, var(--text-1) 5%, transparent);
+  --fill-2: color-mix(in srgb, var(--text-1) 10%, transparent);
+  --hairline: color-mix(in srgb, var(--text-1) 11%, transparent);
+  --edge: color-mix(in srgb, var(--text-1) 19%, transparent);
+  --surface: color-mix(in srgb, var(--bg) 94%, var(--text-2));
+  --popup: light-dark(#fff, color-mix(in srgb, var(--bg) 91%, var(--text-2)));
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 42%, transparent);
+  --accent-text: var(--accent);
+  --thumb: var(--fill-2);
+}
+:root[data-contrast="more"] {
+  --text-2: var(--text-1);
+  --text-3: color-mix(in srgb, var(--text-1) 88%, var(--bg));
+  --hairline: color-mix(in srgb, var(--text-1) 32%, transparent);
+  --edge: color-mix(in srgb, var(--text-1) 52%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
 }

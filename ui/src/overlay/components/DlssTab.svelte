@@ -123,7 +123,7 @@
       <span class="caption">{overrideCount} game override{overrideCount === 1 ? '' : 's'}</span>
       <button
         type="button"
-        class="btn btn--glass btn--sm pressable ov-mini-btn ov-focusable"
+        class="btn btn--secondary btn--sm ov-mini-btn ov-focusable"
         disabled={resettingAll}
         onclick={resetAll}
       >

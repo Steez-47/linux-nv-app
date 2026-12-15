@@ -14,14 +14,13 @@
   }
 </script>
 
-<!-- STZ 2.1.01 · Switch -->
 <button
   type="button"
   role="switch"
   aria-checked={checked}
   aria-label={ariaLabel}
   {disabled}
-  class="switch switch--sm"
+  class="switch"
   onclick={toggle}
 >
   <span class="knob"></span>

@@ -3,7 +3,6 @@
   import { toasts } from '../lib/stores/toasts.svelte'
 </script>
 
-<!-- STZ 5.1.01 · Bottom-center pill toasts -->
 {#if toasts.items.length > 0}
   <div class="toasts" role="region" aria-label="Notifications" aria-live="polite">
     {#each toasts.items as item (item.id)}
@@ -28,7 +27,7 @@
         <span class="t-msg">{item.message}</span>
         <button
           type="button"
-          class="icon-btn icon-btn--ghost icon-btn--sm pressable t-close"
+          class="icon-btn icon-btn--ghost icon-btn--sm t-close"
           aria-label="Dismiss"
           onclick={() => toasts.dismiss(item.id)}
         >
@@ -40,6 +39,11 @@
 {/if}
 
 <style>
+  .toasts { position: fixed; z-index: 100; bottom: 18px; right: 20px; display: grid; gap: 8px; justify-items: end; max-width: min(420px, 92vw); }
+  .toast { display: flex; align-items: center; gap: 10px; background: var(--popup); padding: 10px 12px 10px 14px; border-radius: 8px; border: 1px solid var(--edge); box-shadow: var(--shadow-3); }
+  .t-ok { color: var(--success); }
+  .t-err { color: var(--danger); }
+  .t-info { color: var(--accent); }
   .t-ico {
     display: inline-grid;
     place-items: center;
@@ -52,7 +56,7 @@
 
   .t-msg {
     color: var(--text-1);
-    line-height: 1.3;
+    line-height: 1.45; overflow-wrap: anywhere;
   }
 
   .t-close {

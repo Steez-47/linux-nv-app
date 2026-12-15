@@ -37,7 +37,7 @@
         <span class="ov-toast-msg">{toast.message}</span>
         <button
           type="button"
-          class="icon-btn icon-btn--ghost icon-btn--sm pressable ov-toast-close ov-focusable"
+          class="icon-btn icon-btn--ghost icon-btn--sm ov-toast-close ov-focusable"
           onclick={() => onDismiss(toast.id)}
           aria-label="Dismiss notification"
         >

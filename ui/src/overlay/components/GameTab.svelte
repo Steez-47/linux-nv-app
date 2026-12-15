@@ -79,7 +79,7 @@
         <div class="orb ov-orb"><OverlayIcon name="gamepad" size={22} /></div>
         <h4>No game selected</h4>
         <p>Select an installed game from the header to tweak its curated in-game settings and presets.</p>
-        <button type="button" class="btn btn--filled btn--sm pressable ov-focusable" onclick={onPickGame}>
+        <button type="button" class="btn btn--filled btn--sm ov-focusable" onclick={onPickGame}>
           Pick a game
         </button>
       </div>
@@ -104,7 +104,7 @@
           <div class="orb ov-orb"><OverlayIcon name="gamepad" size={22} /></div>
           <h4>No curated settings for {game?.name ?? 'this game'}</h4>
           <p>Inspect raw config files in the main NV Control window or configure DLSS overrides.</p>
-          <button type="button" class="btn btn--filled btn--sm pressable ov-focusable" onclick={onOpenMain}>
+          <button type="button" class="btn btn--filled btn--sm ov-focusable" onclick={onOpenMain}>
             <OverlayIcon name="external-link" size={13} />
             <span>Open NV Control</span>
           </button>
@@ -118,7 +118,7 @@
             {#each presets as preset (preset)}
               <button
                 type="button"
-                class="btn btn--glass btn--sm pressable ov-preset-btn ov-focusable"
+                class="btn btn--secondary btn--sm ov-preset-btn ov-focusable"
                 disabled={applyingPreset !== null}
                 onclick={() => applyPreset(preset)}
               >

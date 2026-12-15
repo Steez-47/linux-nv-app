@@ -1,189 +1,64 @@
-/* ==========================================================================
-   NV Control · layout composition on top of Steez. Tokens only (DESIGN.md §7).
-   Components come from Steez (tokens, themes, material, components).
-   This file only adds app-wide layout helpers and dense desktop tweaks.
-   ========================================================================== */
-
-html,
-body {
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text-1);
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-#app {
-  width: 100%;
-  height: 100%;
-}
-
-.mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.selectable {
-  user-select: text;
-  -webkit-user-select: text;
-}
-
-/* Page header */
+body { background: var(--bg); }
+#app { height: 100%; }
 .page-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--s-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--s-5);
+  gap: 16px;
+  padding-block: 28px 24px;
 }
-
-.page-header > div:first-child {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
-.page-title {
-  font-family: var(--font-display);
-  font-size: var(--t-title-1);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--display-tracking);
-  text-transform: var(--display-case);
-  color: var(--text-1);
-  line-height: 1.12;
-}
-
-.page-subtitle {
-  margin-top: 6px;
-  font-size: var(--t-callout);
-  color: var(--text-2);
-  max-width: 62ch;
-}
-
-/* Subtle section titles inside pages (matching SVP/SIV settings-pane h3) */
+.page-header > div:first-child { min-width: 0; flex: 1; }
+.page-title { font-size: 26px; letter-spacing: -.04em; font-weight: 630; }
+.page-subtitle { margin-top: 6px; color: var(--text-2); text-wrap: pretty; }
 .sec-heading {
-  font-family: var(--font-body);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 620;
+  letter-spacing: .065em;
   text-transform: uppercase;
   color: var(--text-3);
-  margin: var(--s-2) 0 var(--s-2) 2px;
 }
-
-/* Dense desktop settings list rows (matching SVP/SIV .set-pane .list-row) */
-.nv-list .list-row {
-  min-height: 54px;
-  padding: 10px var(--s-4);
-  gap: var(--s-4);
-}
-
-.nv-list .list-row + .list-row::before {
-  left: var(--s-4);
-}
-
-.nv-list .list-row .lbl {
+.list-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+.list-row + .list-row { border-top: 1px solid var(--hairline); }
+.list-row .lbl {
+  display: grid;
+  gap: 3px;
+  font-weight: 530;
+  font-size: 13px;
+  color: var(--text-1);
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 2px;
-  font-size: var(--t-callout);
-  font-weight: 500;
-  color: var(--text-1);
 }
-
-.nv-list .list-row .lbl small {
+.list-row .lbl small { color: var(--text-2); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.list-row .val { color: var(--text-2); font-size: 12px; text-align: right; max-width: 65%; overflow-wrap: anywhere; }
+.skel-panel { padding-block: 20px; display: grid; gap: 12px; }
+.table-wrap { overflow: auto; }
+.tbl { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { font-size: 12.5px; font-weight: 440; padding: 10px 12px; }
+.tbl th { font-weight: 510; font-size: 12px; color: var(--text-3); }
+.tbl :is(th, td):first-child { padding-left: 0; }
+.tbl :is(th, td):last-child { padding-right: 0; }
+.tbl tr { border-bottom: 1px solid var(--hairline); }
+.tbl tbody tr:last-child { border-bottom: none; }
+.tbl .num { text-align: right; }
+.tabs { display: flex; align-items: center; border-bottom: 1px solid var(--hairline); gap: 24px; }
+.tabs > button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 0;
+  font-size: 13px;
   color: var(--text-2);
-  font-size: var(--t-caption);
-  font-weight: 400;
-  line-height: 1.4;
+  font-weight: 510;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
 }
-
-/* Dense switch variant for desktop rows */
-.switch.switch--sm {
-  width: 44px;
-  height: 26px;
-}
-
-.switch.switch--sm .knob {
-  width: 22px;
-  height: 22px;
-}
-
-.switch.switch--sm[aria-checked="true"] .knob {
-  transform: translateX(18px);
-}
-
-.switch.switch--sm:active .knob {
-  width: 26px;
-}
-
-.switch.switch--sm[aria-checked="true"]:active .knob {
-  transform: translateX(14px);
-}
-
-/* Compact range thumb for inline desktop rows */
-.nv-range input[type="range"] {
-  height: 24px;
-}
-
-.nv-range input[type="range"]::-webkit-slider-thumb {
-  width: 20px;
-  height: 20px;
-  margin-top: -7px;
-}
-
-.nv-range input[type="range"]::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-}
-
-/* Page entrance */
-@keyframes pageRise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-.page-enter {
-  animation: pageRise var(--dur-2) var(--ease-out) both;
-}
-
-:root[data-motion="reduced"] .page-enter,
-:root[data-motion="reduced"] .spin {
-  animation: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .page-enter,
-  :root:not([data-motion="full"]) .spin {
-    animation: none !important;
-  }
-}
-
-.spin {
-  animation: nvSpin 0.9s linear infinite;
-}
-
-@keyframes nvSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Outline buttons stay outlined when active/pressed (like SVP) */
-.icon-btn.outline-keep[aria-pressed="true"] .i,
-.icon-btn.outline-keep[aria-pressed="true"] svg {
-  fill: none;
-}
-
-/* Clean scrollbars */
-.nv-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--fill-2) transparent;
+.tabs > button:hover { color: var(--text-1); }
+.tabs > button[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
+.tabs small { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--text-3); }
+.spin { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 1050px), (max-height: 675px) {
+  .page-header { padding-block: 20px; }
+  .page-title { font-size: 24px; }
 }

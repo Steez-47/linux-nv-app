@@ -86,7 +86,7 @@
     </div>
     <button
       type="button"
-      class="btn btn--glass btn--sm pressable ov-mini-btn ov-focusable"
+      class="btn btn--secondary btn--sm ov-mini-btn ov-focusable"
       disabled={resetting || controls.length === 0}
       onclick={resetDefaults}
       title="Reset GPU controls to default"

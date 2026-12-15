@@ -371,7 +371,7 @@
       )
       unsubs.push(
         await events.onProfileChanged((pid) => {
-          if (pid === selectedProfileId) loadProfile(pid)
+          if (pid === selectedProfileId || pid === GLOBAL_PROFILE_ID) loadProfile(selectedProfileId)
         }),
       )
     })()
@@ -397,7 +397,7 @@
     {#if !visible}
       <button
         type="button"
-        class="btn btn--glass btn--sm pressable ov-dev-restore"
+        class="btn btn--secondary btn--sm ov-dev-restore"
         onclick={() => api.overlaySetVisible(true)}
       >
         Overlay hidden · Press Alt+Z or click to show
@@ -408,7 +408,7 @@
       <div class="ov-dev-bar">
         <button
           type="button"
-          class="btn btn--glass btn--sm pressable"
+          class="btn btn--secondary btn--sm "
           onclick={() => {
             if (!settings) return
             const ids = STEEZ_THEMES.map((t) => t.id)
@@ -422,7 +422,7 @@
         </button>
         <button
           type="button"
-          class="btn btn--glass btn--sm pressable"
+          class="btn btn--secondary btn--sm "
           onclick={() => {
             if (!settings) return
             const order: OverlayPosition[] = ['right', 'left', 'center']
@@ -449,7 +449,7 @@
 >
   <aside
     bind:this={panelEl}
-    class="ov-panel glass glass--thick"
+    class="ov-panel"
     class:is-visible={visible}
     data-pos={position}
     aria-label="NV Control In-Game Overlay"
@@ -525,6 +525,7 @@
 
 <style>
   .ov-dev-backdrop {
+    background: var(--rail);
     position: fixed;
     inset: 0;
     z-index: 0;
@@ -589,7 +590,7 @@
     background: var(--ov-panel-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    box-shadow: var(--shadow-4), inset 0 0 0 var(--stroke-w) var(--glass-edge);
+    box-shadow: var(--shadow-4), inset 0 0 0 var(--stroke-w) var(--edge);
 
     opacity: 0;
     pointer-events: none;

@@ -1,13 +1,13 @@
-/* Overlay HUD styles on top of Steez tokens (DESIGN.md §7). */
+/* In-game overlay */
 
 :root {
   --ov-opacity: 0.92;
-  --ov-panel-bg: color-mix(in oklab, var(--glass-thick) calc(var(--ov-opacity) * 100%), transparent);
+  --ov-panel-bg: color-mix(in oklab, var(--popup) calc(var(--ov-opacity) * 100%), transparent);
   --ov-focus-ring: 0 0 0 2px var(--accent);
 }
 
 :root[data-transparency='reduced'] {
-  --ov-panel-bg: var(--glass-thick);
+  --ov-panel-bg: var(--popup);
 }
 
 html,
@@ -92,4 +92,24 @@ body {
   :root:not([data-motion='full']) .ov-spin {
     animation: none !important;
   }
+}
+
+#overlay .kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+}
+
+#overlay .kv dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+#overlay .ov-group-list { gap: 0; }
+
+#overlay :is(.ov-presets-card, .ov-info-card, .ov-empty-card) {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hairline);
 }

@@ -1,10 +1,11 @@
 import { api, events } from '../api'
 import type { GpuTelemetry } from '../types'
 
-const MAX_SAMPLES = 60
+// Retain a full minute at the fastest supported polling rate.
+const MAX_SAMPLES = 601
 
 class TelemetryStore {
-  byGpu = $state<Record<number, GpuTelemetry[]>>({})
+  byGpu = $state.raw<Record<number, GpuTelemetry[]>>({})
   private buffer: Record<number, GpuTelemetry[]> = {}
   private unlisten: (() => void) | null = null
   private visHandler: (() => void) | null = null
@@ -55,8 +56,9 @@ class TelemetryStore {
   }
 
   private pushSample(sample: GpuTelemetry) {
-    const prev = this.buffer[sample.index] ?? []
-    const next = prev.length >= MAX_SAMPLES ? [...prev.slice(prev.length - MAX_SAMPLES + 1), sample] : [...prev, sample]
+    let prev = this.buffer[sample.index] ?? []
+    if (prev.length && sample.timestampMs <= prev[prev.length - 1].timestampMs) prev = []
+    const next = [...prev.slice(1 - MAX_SAMPLES).filter((s) => sample.timestampMs - s.timestampMs <= 60_000), sample]
     this.buffer[sample.index] = next
     if (typeof document !== 'undefined' && document.hidden) return
     this.byGpu = { ...this.byGpu, [sample.index]: next }

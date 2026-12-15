@@ -75,7 +75,7 @@
       <code class="ov-cmd mono">{status?.toggleCommand ?? 'nv-control --toggle-overlay'}</code>
       <button
         type="button"
-        class="icon-btn icon-btn--ghost icon-btn--sm pressable ov-copy-btn ov-focusable"
+        class="icon-btn icon-btn--ghost icon-btn--sm ov-copy-btn ov-focusable"
         onclick={copyCommand}
         title="Copy CLI toggle command"
         aria-label="Copy CLI toggle command"
@@ -105,7 +105,7 @@
 
   <button
     type="button"
-    class="btn btn--filled btn--block pressable ov-focusable"
+    class="btn btn--filled btn--block ov-focusable"
     onclick={onOpenMain}
   >
     <OverlayIcon name="external-link" size={15} />

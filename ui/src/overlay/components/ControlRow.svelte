@@ -174,7 +174,7 @@
             {#if onReset}
               <button
                 type="button"
-                class="ov-reset-mini pressable ov-focusable"
+                class="ov-reset-mini ov-focusable"
                 onclick={(e) => {
                   e.stopPropagation()
                   triggerPulse()
@@ -206,7 +206,7 @@
         aria-checked={Boolean(effectiveValue)}
         aria-label={control.label}
         disabled={!control.available || busy}
-        class="switch ov-sw ov-focusable"
+        class="switch ov-focusable"
         onclick={() => commit(!Boolean(effectiveValue))}
       >
         <span class="knob"></span>
@@ -228,7 +228,7 @@
     <div class="ov-slider-row">
       <button
         type="button"
-        class="ov-step-btn pressable ov-focusable"
+        class="ov-step-btn ov-focusable"
         disabled={!control.available || busy}
         onclick={() => stepSlider(-1)}
         aria-label="Decrease {control.label}"
@@ -254,7 +254,7 @@
 
       <button
         type="button"
-        class="ov-step-btn pressable ov-focusable"
+        class="ov-step-btn ov-focusable"
         disabled={!control.available || busy}
         onclick={() => stepSlider(1)}
         aria-label="Increase {control.label}"
@@ -339,7 +339,7 @@
       />
       <button
         type="button"
-        class="btn btn--tinted btn--sm pressable ov-focusable"
+        class="btn btn--tinted btn--sm ov-focusable"
         disabled={!control.available || busy}
         onclick={() => commit(textDraft)}
       >
@@ -351,10 +351,8 @@
 
 <style>
   .ov-control-row {
-    padding: 9px 10px;
-    border-radius: var(--r-md);
-    background: var(--fill);
-    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--hairline);
     display: grid;
     gap: 7px;
     transition: background-color var(--dur-1) var(--ease-out);
@@ -422,29 +420,6 @@
 
   :global(.ov-busy-ico) {
     color: var(--accent-text);
-  }
-
-  /* Compact Steez switch */
-  .ov-sw {
-    width: 40px;
-    height: 24px;
-  }
-
-  .ov-sw .knob {
-    width: 20px;
-    height: 20px;
-  }
-
-  .ov-sw[aria-checked='true'] .knob {
-    transform: translateX(16px);
-  }
-
-  .ov-sw:active .knob {
-    width: 24px;
-  }
-
-  .ov-sw[aria-checked='true']:active .knob {
-    transform: translateX(12px);
   }
 
   .ov-val-out {
@@ -539,7 +514,7 @@
   .ov-seg-btn.active {
     background: var(--thumb);
     color: var(--text-1);
-    box-shadow: var(--shadow-1), inset 0 0 0 var(--stroke-w) var(--glass-rim);
+    box-shadow: var(--shadow-1), inset 0 0 0 var(--stroke-w) var(--edge);
   }
 
   .ov-select-wrap {
@@ -574,8 +549,8 @@
     margin-top: 4px;
     padding: 4px;
     border-radius: var(--r-md);
-    background: var(--glass-thick);
-    box-shadow: var(--shadow-3), inset 0 0 0 var(--stroke-w) var(--glass-rim);
+    background: var(--popup);
+    box-shadow: var(--shadow-3), inset 0 0 0 var(--stroke-w) var(--edge);
     display: grid;
     gap: 2px;
     max-height: 180px;

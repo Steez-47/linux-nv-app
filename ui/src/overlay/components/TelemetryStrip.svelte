@@ -168,10 +168,7 @@
   }
 
   .ov-pill {
-    padding: 6px 8px;
-    border-radius: var(--r-sm);
-    background: var(--fill);
-    box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
+    padding: 6px 3px;
     display: grid;
     gap: 4px;
     min-width: 0;
@@ -179,7 +176,7 @@
 
   .ov-pill.wide {
     grid-column: 1 / -1;
-    padding: 5px 8px;
+    padding: 5px 3px;
   }
 
   .ov-pill-top {

@@ -1,22 +1,19 @@
 <script lang="ts">
   import {
-    Activity,
     AlertTriangle,
     Check,
     Copy,
     Eye,
     EyeOff,
     Gamepad2,
-    Gauge,
     Keyboard,
     SlidersHorizontal,
-    Sparkles,
     Terminal,
   } from '@lucide/svelte'
   import { onMount } from 'svelte'
-  import GlassSegmented from '../components/GlassSegmented.svelte'
-  import GlassSlider from '../components/GlassSlider.svelte'
-  import GlassToggle from '../components/GlassToggle.svelte'
+  import Segmented from '../components/Segmented.svelte'
+  import Slider from '../components/Slider.svelte'
+  import Toggle from '../components/Toggle.svelte'
   import { api, errorMessage } from '../lib/api'
   import { app } from '../lib/stores/app.svelte'
   import { telemetry } from '../lib/stores/telemetry.svelte'
@@ -126,11 +123,11 @@
     <div>
       <h1 class="page-title">In-Game Overlay</h1>
       <p class="page-subtitle">
-        Always-on-top glass HUD toggled with <kbd>{app.settings.overlayHotkey}</kbd> for live telemetry, per-game DLSS overrides, and quick GPU power limits.
+        Use <kbd>{app.settings.overlayHotkey}</kbd> to access game settings and live GPU readings.
       </p>
     </div>
 
-    <button type="button" class="btn btn--filled btn--sm pressable" disabled={toggling} onclick={toggleOverlayPreview}>
+    <button type="button" class="btn btn--filled btn--sm " disabled={toggling} onclick={toggleOverlayPreview}>
       {#if app.overlayStatus?.visible}
         <EyeOff size={15} />
         <span>Hide overlay</span>
@@ -200,37 +197,6 @@
             </div>
           </div>
         </div>
-
-        <div class="inside-grid">
-          <div class="inside-item">
-            <Activity size={14} />
-            <div>
-              <strong>Live Vitals</strong>
-              <span>Temp, GPU %, power & sparkline</span>
-            </div>
-          </div>
-          <div class="inside-item">
-            <Sparkles size={14} />
-            <div>
-              <strong>DLSS Overrides</strong>
-              <span>Switch presets (applies next launch)</span>
-            </div>
-          </div>
-          <div class="inside-item">
-            <SlidersHorizontal size={14} />
-            <div>
-              <strong>In-Game Config</strong>
-              <span>Quick curated graphics presets</span>
-            </div>
-          </div>
-          <div class="inside-item">
-            <Gauge size={14} />
-            <div>
-              <strong>GPU Quick Tune</strong>
-              <span>Adjust power limit live in-game</span>
-            </div>
-          </div>
-        </div>
       </section>
 
       {#if app.overlayStatus?.warning}
@@ -244,7 +210,7 @@
       {/if}
     </div>
 
-    <!-- Right: Structured Configuration Cards -->
+    <!-- Configuration -->
     <div class="ov-col">
       <!-- Shortcut & Target Card -->
       <section class="glass cfg-card">
@@ -259,7 +225,7 @@
               <strong>Toggle hotkey</strong>
               <p class="caption">Click the key badge, then press your preferred shortcut. Press Esc to cancel.</p>
             </div>
-            <button type="button" class="key-btn pressable" onclick={() => (recording = !recording)}>
+            <button type="button" class="key-btn " onclick={() => (recording = !recording)}>
               <kbd class:listening={recording}>
                 {recording ? 'Press keys…' : app.settings.overlayHotkey}
               </kbd>
@@ -300,7 +266,7 @@
               <strong>Screen position</strong>
               <p class="caption">Where the overlay slides in on your monitor.</p>
             </div>
-            <GlassSegmented
+            <Segmented
               options={POSITIONS}
               value={app.settings.overlayPosition}
               size="sm"
@@ -314,7 +280,7 @@
               <strong>Surface opacity</strong>
               <p class="caption">Higher opacity improves legibility over bright game scenes.</p>
             </div>
-            <GlassSlider
+            <Slider
               value={Math.round(app.settings.overlayOpacity * 100)}
               min={40}
               max={100}
@@ -330,7 +296,7 @@
               <strong>Live telemetry strip</strong>
               <p class="caption">Show temperature, load, power draw, and clocks at the top of the HUD.</p>
             </div>
-            <GlassToggle
+            <Toggle
               checked={app.settings.overlayShowTelemetry}
               ariaLabel="Show live telemetry in overlay"
               onchange={(v) => app.updateSettings({ overlayShowTelemetry: v })}
@@ -350,7 +316,7 @@
         </p>
         <div class="copy-row">
           <code class="mono selectable">{app.overlayStatus?.toggleCommand ?? 'nv-control --toggle-overlay'}</code>
-          <button type="button" class="btn btn--glass btn--sm pressable" onclick={copyCommand}>
+          <button type="button" class="btn btn--secondary btn--sm " onclick={copyCommand}>
             {#if copiedCmd}
               <Check size={13} />
               <span>Copied</span>
@@ -374,21 +340,22 @@
   .ov-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: var(--s-4);
+    gap: 30px;
     align-items: start;
   }
 
   .ov-col {
     display: grid;
-    gap: var(--s-4);
+    min-width: 0;
+    --range-width: 185px;
+    gap: 24px;
   }
 
   .preview-card,
   .cfg-card {
-    padding: var(--s-5);
-    border-radius: var(--r-xl);
     display: grid;
-    gap: var(--s-4);
+    min-width: 0;
+    gap: 12px;
   }
 
   .pc-head {
@@ -429,10 +396,8 @@
     display: flex;
     align-items: stretch;
     justify-content: flex-end;
-    background:
-      radial-gradient(circle at 25% 25%, var(--wp-1), transparent 55%),
-      radial-gradient(circle at 80% 75%, var(--wp-2), transparent 55%),
-      linear-gradient(155deg, color-mix(in oklab, var(--bg) 82%, var(--wp-3)), var(--bg));
+    min-height: 224px;
+    background: radial-gradient(var(--edge) 1px, transparent 1px) center / 12px 12px, var(--rail);
     box-shadow: inset 0 0 0 var(--stroke-w) var(--hairline);
   }
 
@@ -499,8 +464,8 @@
     max-height: 100%;
     border-radius: var(--r-md);
     padding: 9px;
-    background: var(--glass-thick);
-    box-shadow: var(--shadow-3), inset 0 0 0 var(--stroke-w) var(--glass-rim);
+    background: var(--popup);
+    box-shadow: var(--shadow-3), inset 0 0 0 var(--stroke-w) var(--edge);
     display: grid;
     gap: 7px;
     align-content: start;
@@ -576,8 +541,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 5px 6px;
-    border-radius: var(--r-xs);
-    background: var(--fill);
+    border-bottom: 1px solid var(--hairline);
     font-size: 9px;
     color: var(--text-2);
   }
@@ -596,39 +560,6 @@
     background: var(--fill-2);
   }
 
-  .inside-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-2);
-  }
-
-  .inside-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 9px 10px;
-    border-radius: var(--r-md);
-    background: var(--fill);
-    color: var(--accent-text);
-  }
-
-  .inside-item :global(svg) {
-    flex: none;
-    margin-top: 2px;
-  }
-
-  .inside-item strong {
-    display: block;
-    font-size: var(--t-caption);
-    color: var(--text-1);
-  }
-
-  .inside-item span {
-    font-size: 11px;
-    color: var(--text-2);
-    line-height: 1.3;
-  }
-
   /* Config rows */
   .cfg-rows {
     display: grid;
@@ -638,7 +569,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s-4);
+    gap: 10px;
     padding: 12px 0;
     border-top: var(--stroke-w) solid var(--hairline);
   }

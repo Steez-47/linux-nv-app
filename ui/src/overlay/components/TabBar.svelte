@@ -17,19 +17,10 @@
     activeTab: OverlayTab
     onSelect: (tab: OverlayTab) => void
   } = $props()
-
-  let activeIdx = $derived(Math.max(0, TABS.findIndex((t) => t.id === activeTab)))
 </script>
 
-<!-- STZ 2.4.01 · Segmented tab bar -->
 <nav class="ov-tabs-wrap" aria-label="Overlay sections">
-  <div class="seg seg--wide ov-seg" role="tablist">
-    <span
-      class="liquid-thumb"
-      style="width: calc((100% - 6px) / 4); transform: translateX(calc({activeIdx} * 100% + 3px))"
-      aria-hidden="true"
-    ></span>
-
+  <div class="ov-seg" role="tablist">
     {#each TABS as tab (tab.id)}
       {@const selected = activeTab === tab.id}
       <button
@@ -52,7 +43,15 @@
     flex-shrink: 0;
   }
 
+  .ov-seg {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--hairline);
+  }
+
   .ov-seg button {
+    color: var(--text-2);
+    border-bottom: 2px solid transparent;
     height: 30px;
     padding: 0 4px;
     font-size: var(--t-caption);
@@ -63,10 +62,7 @@
   }
 
   .ov-seg button[aria-selected='true'] {
-    color: var(--text-1);
-  }
-
-  .ov-seg .liquid-thumb {
-    left: 0;
+    color: var(--accent-text);
+    border-color: var(--accent);
   }
 </style>

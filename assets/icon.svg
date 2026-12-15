@@ -1,30 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="name">
+  <title id="name">NV Control</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1a2410"/>
-      <stop offset="1" stop-color="#05070a"/>
+    <!-- A continuous-corner graphite housing, lit from the upper left. -->
+    <linearGradient id="rim" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#767f81"/>
+      <stop offset=".24" stop-color="#394144"/>
+      <stop offset=".72" stop-color="#161b20"/>
+      <stop offset="1" stop-color="#090b0e"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.3" cy="0.2" r="0.9">
-      <stop offset="0" stop-color="#9be22d" stop-opacity="0.55"/>
-      <stop offset="0.6" stop-color="#76b900" stop-opacity="0.08"/>
-      <stop offset="1" stop-color="#76b900" stop-opacity="0"/>
+    <linearGradient id="graphite" x1=".25" y1="0" x2=".75" y2="1">
+      <stop stop-color="#30373a"/>
+      <stop offset=".46" stop-color="#171c1f"/>
+      <stop offset="1" stop-color="#0b0d10"/>
+    </linearGradient>
+    <radialGradient id="reflection" cx=".55" cy=".48" r=".52">
+      <stop stop-color="#9fdd44" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#7ee730" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.08"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    <linearGradient id="bevel" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#edf3ec" stop-opacity=".5"/>
+      <stop offset=".45" stop-color="#849093" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#cfd8df" stop-opacity=".16"/>
     </linearGradient>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#b6f24a"/>
-      <stop offset="1" stop-color="#5f9a00"/>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="208" y1="122" x2="106" y2="378">
+      <stop stop-color="#e1ff91"/>
+      <stop offset=".28" stop-color="#bdff46"/>
+      <stop offset=".82" stop-color="#90e427"/>
+      <stop offset="1" stop-color="#63c42c"/>
     </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="225" y1="133" x2="286" y2="363">
+      <stop stop-color="#0b493b"/>
+      <stop offset=".3" stop-color="#2fa644"/>
+      <stop offset=".57" stop-color="#7add34"/>
+      <stop offset=".78" stop-color="#47b22a"/>
+      <stop offset="1" stop-color="#105629"/>
+    </linearGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="397" y1="117" x2="285" y2="368">
+      <stop stop-color="#edffaf"/>
+      <stop offset=".25" stop-color="#ccff57"/>
+      <stop offset=".77" stop-color="#a4f636"/>
+      <stop offset="1" stop-color="#78db24"/>
+    </linearGradient>
+    <path id="case" d="M256 12C130 12 78 12 42 53 12 87 12 139 12 256s0 169 30 203c36 41 88 41 214 41s178 0 214-41c30-34 30-86 30-203s0-169-30-203C434 12 382 12 256 12Z"/>
+    <path id="ribbon" d="M85 309 154 143Q162 124 183 124H238Q245 124 248 135L303 271 356 143Q364 124 385 124H456L358 360Q350 379 329 379H274Q267 379 264 368L209 232 195 264Z M78 326 188 281 178 306 68 351Z M61 368 171 323 156 360Q148 379 127 379H56Z"/>
   </defs>
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#glow)"/>
-  <rect x="88" y="88" width="336" height="336" rx="84" fill="url(#glass)" stroke="#ffffff" stroke-opacity="0.28" stroke-width="3"/>
-  <!-- stylised "eye"/aperture mark -->
-  <path d="M136 256c40-62 88-92 120-92s80 30 120 92c-40 62-88 92-120 92s-80-30-120-92z" fill="none" stroke="url(#mark)" stroke-width="22" stroke-linejoin="round"/>
-  <circle cx="256" cy="256" r="44" fill="url(#mark)"/>
-  <circle cx="242" cy="240" r="12" fill="#ffffff" fill-opacity="0.7"/>
-  <path d="M60 140c40-70 120-110 196-110" stroke="#ffffff" stroke-opacity="0.18" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <use xlink:href="#case" fill="url(#rim)"/>
+  <use xlink:href="#case" transform="translate(4 3) scale(.984375 .975)" fill="url(#graphite)" stroke="url(#bevel)" stroke-width="2"/>
+  <use xlink:href="#case" fill="url(#reflection)"/>
+  <use xlink:href="#ribbon" transform="translate(0 14)" fill="#000" opacity=".29"/>
+  <use xlink:href="#ribbon" transform="translate(0 6)" fill="#194b21"/>
+  <use xlink:href="#ribbon" fill="url(#fold)"/>
+  <!-- Both ends of the folded ribbon turn into the ascending strokes. -->
+  <path fill="url(#left)" d="M85 309 154 143Q162 124 183 124H238Q252 124 240 153L195 264Z M78 326 188 281 178 306 68 351Z M61 368 171 323 156 360Q148 379 127 379H56Z"/>
+  <path fill="url(#right)" d="M456 124 358 360Q350 379 329 379H274Q260 379 272 350L356 143Q364 124 385 124Z"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M87.5 306 155.5 143Q163 126 183 126H237M79.5 327 185 284M62.5 369 168 326M272 355 357.5 143Q365 126 385 126H453" stroke="#f8ffcb" stroke-width="3" opacity=".65"/>
+    <path d="M170 325 156 360Q148 378 127 378H60M454 126 357 360Q349 378 329 378H275" stroke="#437d17" stroke-width="2" opacity=".45"/>
+  </g>
 </svg>

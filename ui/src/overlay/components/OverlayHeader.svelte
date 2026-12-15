@@ -28,8 +28,6 @@
     if (selectedProfileId !== GLOBAL_PROFILE_ID) {
       return games.find((g) => g.id === selectedProfileId) ?? null
     }
-    if (activeGame?.gameId) return games.find((g) => g.id === activeGame.gameId) ?? null
-    if (activeGame?.appId) return games.find((g) => g.appId === activeGame.appId) ?? null
     return null
   })
 
@@ -46,7 +44,7 @@
     if (matchedGame) return matchedGame.name
     if (activeGame && selectedProfileId === activeGame.gameId) return activeGame.name
     if (selectedProfileId === GLOBAL_PROFILE_ID) {
-      return activeGame ? activeGame.name : 'No game detected'
+      return 'Global profile'
     }
     return selectedProfileId
   })
@@ -110,7 +108,7 @@
   <div class="ov-header-row">
     <button
       type="button"
-      class="ov-game-trigger pressable ov-focusable"
+      class="ov-game-trigger ov-focusable"
       aria-expanded={pickerOpen}
       aria-haspopup="listbox"
       onclick={() => (pickerOpen = !pickerOpen)}
@@ -146,7 +144,7 @@
 
     <button
       type="button"
-      class="icon-btn icon-btn--ghost icon-btn--sm pressable ov-focusable"
+      class="icon-btn icon-btn--ghost icon-btn--sm ov-focusable"
       onclick={onClose}
       aria-label="Close overlay (Esc)"
       title="Close overlay (Esc)"
@@ -161,7 +159,7 @@
       <span>No active game detected — editing <strong>Global</strong></span>
       <button
         type="button"
-        class="btn btn--tinted btn--sm pressable ov-pick-btn ov-focusable"
+        class="btn btn--tinted btn--sm ov-pick-btn ov-focusable"
         onclick={() => (pickerOpen = true)}
       >
         Pick game
