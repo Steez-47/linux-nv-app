@@ -116,7 +116,7 @@ export interface AppSettings {
   overlayHotkey: string; overlayPosition: OverlayPosition; overlayOpacity: number; overlayShowTelemetry: boolean
   theme: ThemeMode; accentColor: string; reduceTransparency: boolean; reduceMotion: boolean; highContrast?: boolean
   telemetryIntervalMs: number; startMinimized: boolean; closeToTray: boolean; autostart: boolean
-  temperatureUnit: 'c' | 'f'; applyGpuOnStart: boolean; checkDlssUpdates: boolean
+  temperatureUnit: 'c' | 'f'; applyGpuOnStart: boolean; checkDlssUpdates: boolean; checkAppUpdates: boolean
 }
 
 export interface ToolStatus { name: string; installed: boolean; version: string | null; path: string | null }

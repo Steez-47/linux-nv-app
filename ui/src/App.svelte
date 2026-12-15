@@ -7,6 +7,7 @@
   import { sections } from './lib/navigation'
   import { app } from './lib/stores/app.svelte'
   import { telemetry } from './lib/stores/telemetry.svelte'
+  import { updates } from './lib/stores/updates.svelte'
   import Dashboard from './pages/Dashboard.svelte'
   import DlssGlobal from './pages/DlssGlobal.svelte'
   import Games from './pages/Games.svelte'
@@ -22,7 +23,7 @@
   }
 
   onMount(() => {
-    void app.init()
+    void app.init().then(() => updates.init())
     void telemetry.start()
   })
 

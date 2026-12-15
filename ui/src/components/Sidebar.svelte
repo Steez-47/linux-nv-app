@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Gamepad2, Gpu, Settings } from '@lucide/svelte'
+  import { ArrowDownToLine, Gamepad2, Gpu, Settings } from '@lucide/svelte'
   import { sections } from '../lib/navigation'
   import { app } from '../lib/stores/app.svelte'
   import { telemetry } from '../lib/stores/telemetry.svelte'
+  import { updates } from '../lib/stores/updates.svelte'
   import GameCover from './GameCover.svelte'
 
   let { compact }: { compact: boolean } = $props()
@@ -83,6 +84,12 @@
         {/if}
       </button>
     {/if}
+    {#if updates.notice}
+      <button class="nav update" title={updates.notice} aria-label={updates.notice} onclick={() => app.openSettings('updates')}>
+        <ArrowDownToLine size={18} />
+        {#if !compact}<span>{updates.notice}</span>{/if}
+      </button>
+    {/if}
     <button class="nav settings" title="Settings (Ctrl+,)" aria-label="Settings" onclick={() => app.openSettings()}>
       <Settings size={18} />
       {#if !compact}
@@ -152,6 +159,7 @@
   .device { padding-block: 10px; font-size: 12px; font-weight: 580; margin-bottom: 7px; }
   .readout { margin-top: 3px; display: flex; gap: 5px; color: var(--text-3); font-size: 11px; font-weight: 450; }
   .settings { position: relative; margin-top: 17px; }
+  .nav.update { color: var(--accent); }
   .settings::before { content: ''; position: absolute; top: -9px; left: 0; right: 0; border-top: 1px solid var(--hairline); }
   .compact { --inset: 10px; }
   .compact .brand, .compact .nav { justify-content: center; padding-inline: 0; }

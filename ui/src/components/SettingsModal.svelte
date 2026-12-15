@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Activity,
+    ArrowDownToLine,
     CheckCircle2,
     Monitor,
     Palette,
@@ -12,6 +13,7 @@
   import Segmented from './Segmented.svelte'
   import Slider from './Slider.svelte'
   import Toggle from './Toggle.svelte'
+  import UpdateSettings from './UpdateSettings.svelte'
   import { app, STEEZ_THEMES, type SettingsSection } from '../lib/stores/app.svelte'
 
   interface SectionItem {
@@ -25,6 +27,7 @@
     { id: 'telemetry', label: 'Telemetry', icon: Activity },
     { id: 'behavior', label: 'Behavior', icon: SlidersHorizontal },
     { id: 'system', label: 'System', icon: Monitor },
+    { id: 'updates', label: 'Updates', icon: ArrowDownToLine },
   ]
 
   const TEMP_UNITS: { value: 'c' | 'f'; label: string }[] = [
@@ -195,6 +198,10 @@
               />
             </div>
           </div>
+        </div>
+      {:else if app.settingsSection === 'updates'}
+        <div class="pane">
+          <UpdateSettings />
         </div>
       {:else if app.settingsSection === 'system'}
         <div class="pane">

@@ -406,6 +406,12 @@ pub struct AppSettings {
     /// Re-apply saved GPU controls (power limit, offsets, vibrance) on app start.
     pub apply_gpu_on_start: bool,
     pub check_dlss_updates: bool,
+    #[serde(default = "check_app_updates_default")]
+    pub check_app_updates: bool,
+}
+
+fn check_app_updates_default() -> bool {
+    true
 }
 
 impl Default for AppSettings {
@@ -427,6 +433,7 @@ impl Default for AppSettings {
             temperature_unit: "c".into(),
             apply_gpu_on_start: false,
             check_dlss_updates: true,
+            check_app_updates: check_app_updates_default(),
         }
     }
 }

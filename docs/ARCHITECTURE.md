@@ -1,49 +1,28 @@
-# NV Control — Architecture & Work Split
+# NV Control architecture
 
-A modern NVIDIA control panel for Linux. **Tauri v2** (Rust backend, WebKitGTK
-webview) with a **Svelte 5 + TypeScript** UI styled as "liquid glass".
+NV Control runs a Svelte 5 and TypeScript interface in Tauri v2 with a Rust
+backend and WebKitGTK. The main window and in-game overlay have separate
+frontend entry points. They share settings, telemetry and styling.
 
-Target dev machine: Fedora 45, KDE Plasma **Wayland**, NVIDIA 615.78 proprietary
-driver, RTX 4070 SUPER, Steam with Proton 11 / Experimental.
+## Layout
 
-## Repo layout
+| Location | Purpose |
+| --- | --- |
+| `src-tauri/src/lib.rs` | Tauri plugins, app startup and command registration |
+| `src-tauri/src/models.rs`, `ui/src/lib/types.ts` | Serialized types shared across the native and UI layers |
+| `src-tauri/src/gpu/` | NVML and nvidia-settings integration |
+| `src-tauri/src/overlay/` | Overlay window, shortcuts, tray and system information |
+| `src-tauri/src/games/` | Game discovery, DLSS libraries, profiles and Steam launcher |
+| `src-tauri/src/gamesettings/` | Configuration parsers and game-specific settings |
+| `src-tauri/src/bin/` | Privileged GPU helper and launch wrapper |
+| `ui/src/App.svelte`, `ui/src/pages/` | Main window and navigation |
+| `ui/src/overlay/` | Overlay window |
+| `ui/src/lib/api.ts`, `ui/src/lib/mock.ts` | Typed command calls and sample data for the browser preview |
+| `ui/src/lib/stores/updates.svelte.ts` | Release checks, installation progress and restart |
 
-```
-rust-toolchain.toml          pinned Rust 1.96.0 (do NOT run `rustup default`)
-src-tauri/
-  Cargo.toml                 all deps pre-declared (ask integrator before adding big ones)
-  tauri.conf.json            windows: "main" (index.html) + "overlay" (overlay.html, hidden)
-  src/
-    lib.rs                   builder + command registration       [integrator]
-    models.rs                SHARED CONTRACT (mirrored in ui/src/lib/types.ts) [integrator]
-    error.rs  paths.rs  settings.rs                                [integrator]
-    gpu/                     NVML telemetry + controls             [Claude-2 Opus]
-    overlay/                 overlay window, hotkey, tray, system_info [Claude-2 Opus]
-    bin/nv-control-helper.rs pkexec helper                         [Claude-2 Opus]
-    games/                   discovery, DLSS libs, profiles, launcher, active game [GPT 6.2 Sol]
-    bin/nv-control-run.rs    Steam launch wrapper                  [GPT 6.2 Sol]
-    gamesettings/            config files + curated game settings  [Claude-2 Sonnet]
-ui/
-  index.html  src/main.ts  src/App.svelte  src/pages/  src/components/   [Gemini Neon]
-  overlay.html  src/overlay/                                              [Gemini Hydrogen]
-  src/lib/types.ts  src/lib/api.ts                                        [integrator]
-  src/lib/mock.ts            browser mock backend (UI owners may extend)
-  src/lib/styles/tokens.css  shared glass tokens (Neon may tune values, keep names)
-```
-
-**Rule: only edit files you own.** Need a contract change (new command, new field)?
-Make the minimal additive change to `models.rs` + `types.ts` + `api.ts` and call it
-out in your final report — the integrator reconciles.
-
-## Commands
-
-All commands are declared (as stubs) in each module's `mod.rs` and registered in
-`lib.rs`. Signatures are fixed; implement the bodies. Splitting a module into
-sub-files (`gpu/nvml.rs`, …) is encouraged — keep the `#[tauri::command]` fns
-re-exported from `mod.rs` under the same names.
-
-Errors: return `AppError` (`error.rs`). The UI shows `message` to the user, so
-make messages actionable ("Close Steam before installing the launcher").
+The main window has a separate capability for signed updates. The overlay
+cannot install packages or restart the app. See [Linux releases](RELEASING.md)
+for the update feed and signature verification process.
 
 ## Key technical facts (researched 2026-11)
 
@@ -152,11 +131,6 @@ with strict argument validation in the helper. Saved values live in
 * Curated descriptors (`src-tauri/src/gamesettings/known/*.json`, `include_str!`'d)
   map friendly `Control`s to file+key, plus presets.
 
-## Build & run
+## Build and run
 
-```bash
-cd ui && npm install && npm run dev            # UI only, mock backend, http://localhost:5173
-cargo build --manifest-path src-tauri/Cargo.toml   # backend
-cargo test  --manifest-path src-tauri/Cargo.toml
-cd ui && npx tauri dev                          # full app
-```
+See [Build from source](../README.md#build-from-source).

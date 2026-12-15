@@ -4,3 +4,8 @@ src-tauri/target/
 target/
 *.log
 .DS_Store
+
+# Release signing keys belong outside the checkout
+*.key
+*.key.pub
+*.key.pem

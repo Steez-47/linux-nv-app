@@ -48,7 +48,7 @@ let settings: AppSettings = {
   overlayHotkey: 'Alt+Z', overlayPosition: 'right', overlayOpacity: 0.92, overlayShowTelemetry: true,
   theme: 'noir', accentColor: '#f5f5f2', reduceTransparency: false, reduceMotion: false, highContrast: false,
   telemetryIntervalMs: 1000, startMinimized: false, closeToTray: true, autostart: false,
-  temperatureUnit: 'c', applyGpuOnStart: false, checkDlssUpdates: true,
+  temperatureUnit: 'c', applyGpuOnStart: false, checkDlssUpdates: true, checkAppUpdates: true,
 }
 
 const gpu: GpuInfo = {

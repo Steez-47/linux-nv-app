@@ -12,7 +12,7 @@ import type {
 import { toasts } from './toasts.svelte'
 
 export type NavPage = 'dashboard' | 'games' | 'dlss-global' | 'gpu-tuning' | 'overlay'
-export type SettingsSection = 'appearance' | 'telemetry' | 'behavior' | 'system'
+export type SettingsSection = 'appearance' | 'telemetry' | 'behavior' | 'system' | 'updates'
 
 export interface Route {
   page: NavPage
@@ -54,6 +54,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   temperatureUnit: 'c',
   applyGpuOnStart: false,
   checkDlssUpdates: true,
+  checkAppUpdates: true,
 }
 
 export function resolveSteezTheme(mode: ThemeMode | string | undefined): SteezTheme {
@@ -207,6 +208,12 @@ class AppStore {
 
   private beforeLeave?: (proceed: () => void) => void
 
+  // Restarting for an update must respect the same draft guards as navigation.
+  withSavedEdits(proceed: () => void) {
+    if (this.beforeLeave) this.beforeLeave(proceed)
+    else proceed()
+  }
+
   guardEdits(guard: (proceed: () => void) => void) {
     this.beforeLeave = guard
     return () => { if (this.beforeLeave === guard) this.beforeLeave = undefined }
@@ -214,9 +221,7 @@ class AppStore {
 
   navigate(page: NavPage, gameId?: string) {
     if (this.route.page === page && this.route.gameId === gameId) return
-    const proceed = () => { this.route = { page, gameId } }
-    if (this.beforeLeave) this.beforeLeave(proceed)
-    else proceed()
+    this.withSavedEdits(() => { this.route = { page, gameId } })
   }
 
   openGame(gameId: string) {
